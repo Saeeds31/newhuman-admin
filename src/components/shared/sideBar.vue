@@ -356,6 +356,12 @@ const menuItems = ref([
         link: "/discourse/categories",
         icon: "bi-tags"
       },
+        {
+        name: "مهمان ها",
+        permissions: ['discourse_view'],
+        link: "/discourse/guest/list",
+        icon: "bi-tags"
+      },
       {
         name: "لیست گفتومان",
         permissions: ['discourse_view'],

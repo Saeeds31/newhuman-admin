@@ -301,6 +301,21 @@ const routes = [
     component: () => import("@/views/discourse/discourse/edit.vue"),
   },
   {
+    path: "/discourse/guest/list",
+    name: "discourse-guest-list",
+    component: () => import("@/views/discourse/guest/list.vue"),
+  },
+  {
+    path: "/discourse/guest/create",
+    name: "discourse-guest-create",
+    component: () => import("@/views/discourse/guest/create.vue"),
+  },
+  {
+    path: "/discourse/guest/:id/edit",
+    name: "discourse-guest-edit",
+    component: () => import("@/views/discourse/guest/edit.vue"),
+  },
+  {
     path: "/discourse/categories",
     name: "discourse-categories",
     component: () => import("@/views/discourse/category/list.vue"),
@@ -376,8 +391,6 @@ const routes = [
     name: "certificates-create",
     component: () => import("@/views/certificates/create.vue"),
   },
-
-
 
   {
     path: "/comments",
