@@ -22,6 +22,12 @@
             <!-- استپ ۱: اطلاعات اصلی -->
             <div v-if="currentStep === 0" class="step-panel">
               <div class="row">
+                <div class="col-md-12 mb-3">
+                  <label class="form-label">عنوان <span class="text-danger">*</span></label>
+                  <input v-model="form.title" type="text" class="form-control" />
+                  <span v-if="errors.title" class="text-danger">{{ errors.title[0] }}</span>
+                </div>
+
                 <div class="col-md-6 mb-3">
                   <label class="form-label">نوع محصول <span class="text-danger">*</span></label>
                   <select v-model="form.product_type_id" @change="loadAttributes" class="form-control" required>
@@ -32,9 +38,9 @@
                 </div>
 
                 <div class="col-md-6 mb-3">
-                  <label class="form-label">عنوان <span class="text-danger">*</span></label>
-                  <input v-model="form.title" type="text" class="form-control" />
-                  <span v-if="errors.title" class="text-danger">{{ errors.title[0] }}</span>
+                  <label class="form-label">slug <span class="text-danger">*</span></label>
+                  <input v-model="form.slug" type="text" class="form-control" />
+                  <span v-if="errors.slug" class="text-danger">{{ errors.slug[0] }}</span>
                 </div>
 
                 <div class="col-md-6 mb-3">
@@ -202,6 +208,18 @@
             <!-- استپ ۴: ویدیو -->
             <div v-if="currentStep === 3" class="step-panel">
               <div class="row">
+                <div class="col-md-12 mb-3">
+                  <label class="form-label">عنوان ویدیو <span class="text-danger">*</span></label>
+                  <input v-model="form.video_title" type="text" class="form-control" />
+                  <span v-if="errors.video_title" class="text-danger">{{ errors.video_title[0] }}</span>
+                </div>
+
+                <div class="col-md-12 mb-3">
+                  <label class="form-label">توضیح مختصر ویدیو <span class="text-danger">*</span></label>
+                  <textarea v-model="form.video_summary" class="form-control"></textarea>
+                  <span v-if="errors.video_summary" class="text-danger">{{ errors.video_summary[0] }}</span>
+                </div>
+
                 <div class="col-12 mb-3">
                   <label class="form-label">ویدیو</label>
                   <VueFileAgent @select="videoLoaded" :maxFiles="1" accept="video/*" theme="grid" deletable sortable />
@@ -335,6 +353,112 @@
                 </div>
               </div>
             </div>
+            <div v-if="currentStep === 6 && form.product_kind == 'parent'" class="step-panel">
+              <div class="row">
+                <div class="col-md-12 mb-3">
+                  <label class="form-label">عنوان پیشنیاز <span class="text-danger">*</span></label>
+                  <input v-model="form.prerequisite_title" type="text" class="form-control" />
+                  <span v-if="errors.prerequisite_title" class="text-danger">{{ errors.prerequisite_title[0] }}</span>
+                </div>
+
+                <div class="col-md-12 mb-3">
+                  <label class="form-label">توضیح مختصر پیشنیاز <span class="text-danger">*</span></label>
+                  <textarea v-model="form.prerequisite_summary" class="form-control"></textarea>
+                  <span v-if="errors.prerequisite_summary" class="text-danger">{{ errors.prerequisite_summary[0]
+                  }}</span>
+                </div>
+                <b-col cols="12">
+                  <b-form-group label="پیشنیاز ها">
+                    <div class="subjects-input-group">
+                      <b-form-input v-model="newPrerequisite" placeholder="پیش نیاز ها را وارد کنید..."
+                        @keydown.enter.prevent="addPrerequisite" />
+                      <b-button variant="success" @click="addPrerequisite" :disabled="!newPrerequisite.trim()">
+                        <i class="bi bi-plus-lg"></i>
+                      </b-button>
+                    </div>
+                    <div v-if="prerequisites.length" class="subjects-list mt-2">
+                      <span v-for="(prerequisite, index) in prerequisites" :key="index" class="subject-badge">
+                        {{ prerequisite }}
+                        <i class="bi bi-x-circle-fill ms-1" @click="removePrerequisite(index)"></i>
+                      </span>
+                    </div>
+                    <small class="text-muted d-block mt-1" v-else>
+                      هنوز موضوعی اضافه نشده است
+                    </small>
+
+                    <small class="text-danger" v-if="errors.prerequisites">{{ errors.prerequisites[0] }}</small>
+                  </b-form-group>
+                </b-col>
+                <b-col cols="12">
+                  <b-form-group label="مناسب برای">
+                    <div class="subjects-input-group">
+                      <b-form-input v-model="newSuitable_for" placeholder="آیتم ها را وارد کنید..."
+                        @keydown.enter.prevent="addSuitable_for" />
+                      <b-button variant="success" @click="addSuitable_for" :disabled="!newSuitable_for.trim()">
+                        <i class="bi bi-plus-lg"></i>
+                      </b-button>
+                    </div>
+                    <div v-if="suitable_for.length" class="subjects-list mt-2">
+                      <span v-for="(suitable, index) in suitable_for" :key="index" class="subject-badge">
+                        {{ suitable }}
+                        <i class="bi bi-x-circle-fill ms-1" @click="removeSuitable_for(index)"></i>
+                      </span>
+                    </div>
+                    <small class="text-muted d-block mt-1" v-else>
+                      هنوز آیتمی اضافه نشده است
+                    </small>
+
+                    <small class="text-danger" v-if="errors.suitable_for">{{ errors.suitable_for[0] }}</small>
+                  </b-form-group>
+                </b-col>
+                <div class="col-md-12 mb-3">
+                  <label class="form-label">عنوان تغییرات بعد از دوره <span class="text-danger">*</span></label>
+                  <input v-model="form.changes_after_course_title" type="text" class="form-control" />
+                  <span v-if="errors.changes_after_course_title" class="text-danger">{{
+                    errors.changes_after_course_title[0] }}</span>
+                </div>
+                <div class="col-md-12 mb-3">
+                  <label class="form-label">توضیح مختصر تغییرات بعد از دوره <span class="text-danger">*</span></label>
+                  <textarea v-model="form.changes_after_course_summary" class="form-control"></textarea>
+                  <span v-if="errors.changes_after_course_summary" class="text-danger">{{
+                    errors.changes_after_course_summary[0]
+                  }}</span>
+                </div>
+                <b-col cols="12">
+                  <b-form-group label="آیتتم های تغییرات">
+                    <div class="subjects-input-group">
+                      <b-form-input v-model="newChanges_after_course" placeholder="آیتم ها را وارد کنید..."
+                        @keydown.enter.prevent="addChanges_after_course" />
+                      <b-button variant="success" @click="addChanges_after_course"
+                        :disabled="!newChanges_after_course.trim()">
+                        <i class="bi bi-plus-lg"></i>
+                      </b-button>
+                    </div>
+                    <div v-if="changes_after_course.length" class="subjects-list mt-2">
+                      <span v-for="(change, index) in changes_after_course" :key="index" class="subject-badge">
+                        {{ change }}
+                        <i class="bi bi-x-circle-fill ms-1" @click="removeChanges_after_course(index)"></i>
+                      </span>
+                    </div>
+                    <small class="text-muted d-block mt-1" v-else>
+                      هنوز آیتمی اضافه نشده است
+                    </small>
+
+                    <small class="text-danger" v-if="errors.changes_after_course">{{ errors.changes_after_course[0]
+                    }}</small>
+                  </b-form-group>
+                </b-col>
+
+                <div class="col-md-12 mb-3">
+                  <label class="form-label">توضیح مختصر فلسفه دوره <span class="text-danger">*</span></label>
+                  <textarea v-model="form.course_philosophy" class="form-control"></textarea>
+                  <span v-if="errors.course_philosophy" class="text-danger">{{
+                    errors.course_philosophy[0]
+                  }}</span>
+                </div>
+
+              </div>
+            </div>
 
             <!-- استپ ۸: سوالات متداول -->
             <div v-if="currentStep === 7" class="step-panel">
@@ -415,79 +539,121 @@
               </div>
             </div>
 
-            <!-- استپ ۹: فایل‌های محصول -->
+            <!-- استپ ۹: فایل‌های محصول (گروه‌بندی شده با سرفصل) -->
             <div v-if="currentStep === 8" class="step-panel">
               <div class="row">
+                <div class="col-md-12 mb-3">
+                  <label class="form-label">توضیح مختصر فایل های دوره <span class="text-danger">*</span></label>
+                  <textarea v-model="form.course_files_summary" class="form-control"></textarea>
+                  <span v-if="errors.course_files_summary" class="text-danger">{{
+                    errors.course_files_summary[0]
+                  }}</span>
+                </div>
+
                 <div class="col-12 mb-3">
                   <h5>فایل‌های محصول</h5>
-                  <p class="text-muted">آدرس فایل‌های قابل دانلود برای این محصول را وارد کنید</p>
+                  <p class="text-muted">فایل‌ها را در قالب سرفصل‌های مختلف گروه‌بندی کنید</p>
                   <hr />
                 </div>
 
-                <div class="col-12" v-if="productFiles.length > 0">
-                  <div class="table-responsive">
-                    <table class="table table-bordered">
-                      <thead>
-                        <tr>
-                          <th>#</th>
-                          <th>عنوان</th>
-                          <th>آدرس فایل</th>
-                          <th>رایگان</th>
-                          <th>عملیات</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr v-for="(file, index) in productFiles" :key="index">
-                          <td>{{ index + 1 }}</td>
-                          <td>
-                            <input v-model="file.title" type="text" class="form-control form-control-sm"
-                              placeholder="عنوان فایل" />
-                          </td>
-                          <td>
-                            <input v-model="file.path" type="text" class="form-control form-control-sm"
-                              placeholder="آدرس فایل" />
-                          </td>
-                          <td>
-                            <input v-model="file.is_free" type="checkbox" />
-                          </td>
-                          <td>
-                            <button class="btn btn-sm btn-danger" @click="removeProductFile(index)">
-                              <i class="bi bi-trash3"></i>
-                            </button>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <div class="col-12">
-                  <div class="border p-3 rounded">
-                    <h6>افزودن فایل جدید</h6>
-                    <div class="row">
-                      <div class="col-md-4 mb-2">
-                        <input v-model="newFile.title" type="text" class="form-control"
-                          placeholder="عنوان فایل (اختیاری)" />
-                      </div>
-                      <div class="col-md-5 mb-2">
-                        <input v-model="newFile.path" type="text" class="form-control"
-                          placeholder="آدرس فایل را وارد کنید" />
-                      </div>
-                      <div class="col-md-1 mb-2">
-                        <div class="form-check mt-2">
-                          <input v-model="newFile.is_free" type="checkbox" class="form-check-input" id="file_is_free" />
-                          <label class="form-check-label" for="file_is_free">رایگان</label>
+                <!-- نمایش سرفصل‌ها -->
+                <div class="col-12" v-for="(chapter, cIndex) in chapters" :key="cIndex">
+                  <div class="card mb-3">
+                    <div class="card-header bg-light">
+                      <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center flex-grow-1">
+                          <span class="badge bg-primary me-2">{{ cIndex + 1 }}</span>
+                          <input v-model="chapter.title" type="text" class="form-control form-control-sm me-2"
+                            placeholder="عنوان سرفصل (مثلاً: مقدمه)" style="max-width:400px" />
+                          <span class="badge bg-secondary">{{ chapter.files.length }} فایل</span>
                         </div>
-                      </div>
-                      <div class="col-md-2 mb-2">
-                        <button class="btn btn-success w-100" @click="addProductFile" :disabled="!newFile.path">
-                          <i class="bi bi-plus"></i> افزودن
+                        <button class="btn btn-sm btn-outline-danger" @click="removeChapter(cIndex)"
+                          title="حذف سرفصل">
+                          <i class="bi bi-trash3"></i> حذف سرفصل
                         </button>
                       </div>
                     </div>
-                    <small class="text-muted">آدرس فایل را از بخش مدیریت فایل‌ها کپی کنید</small>
-                    <span v-if="errors.product_files" class="text-danger d-block">{{ errors.product_files[0] }}</span>
+                    <div class="card-body">
+                      <!-- جدول فایل‌های این سرفصل -->
+                      <div v-if="chapter.files.length > 0" class="table-responsive">
+                        <table class="table table-bordered table-sm">
+                          <thead class="table-light">
+                            <tr>
+                              <th style="width:50px">#</th>
+                              <th>عنوان</th>
+                              <th>آدرس فایل</th>
+                              <th style="width:80px">رایگان</th>
+                              <th style="width:80px">عملیات</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr v-for="(file, fIndex) in chapter.files" :key="fIndex">
+                              <td class="text-center">{{ fIndex + 1 }}</td>
+                              <td>
+                                <input v-model="file.title" type="text" class="form-control form-control-sm"
+                                  placeholder="عنوان فایل" />
+                              </td>
+                              <td>
+                                <input v-model="file.path" type="text" class="form-control form-control-sm"
+                                  placeholder="آدرس فایل" />
+                              </td>
+                              <td class="text-center">
+                                <input v-model="file.is_free" type="checkbox" />
+                              </td>
+                              <td class="text-center">
+                                <button class="btn btn-sm btn-danger" @click="removeFileFromChapter(cIndex, fIndex)">
+                                  <i class="bi bi-trash3"></i>
+                                </button>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div v-else class="text-muted small mb-2">
+                        <i class="bi bi-info-circle"></i> هنوز فایلی در این سرفصل اضافه نشده است
+                      </div>
+
+                      <!-- فرم افزودن فایل به این سرفصل -->
+                      <div class="border p-3 rounded bg-light">
+                        <h6 class="small mb-2"><i class="bi bi-plus-circle"></i> افزودن فایل به این سرفصل</h6>
+                        <div class="row">
+                          <div class="col-md-4 mb-2">
+                            <input v-model="chapter.newFile.title" type="text" class="form-control form-control-sm"
+                              placeholder="عنوان فایل (اختیاری)" />
+                          </div>
+                          <div class="col-md-5 mb-2">
+                            <input v-model="chapter.newFile.path" type="text" class="form-control form-control-sm"
+                              placeholder="آدرس فایل را وارد کنید" @keyup.enter="addFileToChapter(cIndex)" />
+                          </div>
+                          <div class="col-md-1 mb-2">
+                            <div class="form-check">
+                              <input v-model="chapter.newFile.is_free" type="checkbox" class="form-check-input"
+                                :id="'free_' + cIndex" />
+                              <label class="form-check-label small" :for="'free_' + cIndex">رایگان</label>
+                            </div>
+                          </div>
+                          <div class="col-md-2 mb-2">
+                            <button class="btn btn-sm btn-success w-100" @click="addFileToChapter(cIndex)"
+                              :disabled="!chapter.newFile.path">
+                              <i class="bi bi-plus"></i> افزودن
+                            </button>
+                          </div>
+                        </div>
+                        <small class="text-muted">آدرس فایل را از بخش مدیریت فایل‌ها کپی کنید</small>
+                      </div>
+                    </div>
                   </div>
+                </div>
+
+                <!-- دکمه افزودن سرفصل جدید -->
+                <div class="col-12">
+                  <button class="btn btn-primary" @click="addChapter" type="button">
+                    <i class="bi bi-plus-circle"></i> افزودن سرفصل جدید
+                  </button>
+                </div>
+
+                <div class="col-12 mt-2">
+                  <span v-if="errors.product_files" class="text-danger d-block">{{ errors.product_files[0] }}</span>
                 </div>
               </div>
             </div>
@@ -552,7 +718,6 @@ const parentProducts = ref([]);
 const errors = ref({});
 const uploadedImages = ref([]);
 const uploadedVideo = ref(null);
-const productFiles = ref([]);
 
 // ========== FAQ ==========
 const selectedFaqs = ref([]);
@@ -562,15 +727,29 @@ const newFaq = ref({
 });
 const newFaqErrors = ref({});
 
-const newFile = ref({
-  title: '',
-  path: '',
-  is_free: false
-});
+// ========== فایل‌ها با سرفصل ==========
+const chapters = ref([
+  {
+    title: '',
+    sort_order: 0,
+    files: [],
+    newFile: { title: '', path: '', is_free: false }
+  }
+]);
 
 const form = ref({
   product_type_id: '',
   title: '',
+  slug: '',
+  video_title: '',
+  prerequisite_title: '',
+  changes_after_course_title: '',
+  prerequisite_summary: '',
+  changes_after_course_summary: '',
+
+  course_files_summary: '',
+  course_philosophy: '',
+  video_summary: '',
   description: '',
   status: 'draft',
   product_kind: 'simple',
@@ -608,9 +787,56 @@ const form = ref({
   categories: [],
   attributes: {},
   images: [],
-  video: null,
-  product_files: []
+  video: null
 });
+
+let newPrerequisite = ref('');
+let prerequisites = ref([])
+function addPrerequisite() {
+  const value = newPrerequisite.value.trim();
+  if (!value) return;
+  if (prerequisites.value.includes(value)) {
+    toast.warning('این موضوع قبلاً اضافه شده است');
+    return;
+  }
+  prerequisites.value.push(value);
+  newPrerequisite.value = '';
+}
+function removePrerequisite(index) {
+  prerequisites.value.splice(index, 1);
+}
+// 
+let newSuitable_for = ref('');
+let suitable_for = ref([])
+function addSuitable_for() {
+  const value = newSuitable_for.value.trim();
+  if (!value) return;
+  if (suitable_for.value.includes(value)) {
+    toast.warning('این موضوع قبلاً اضافه شده است');
+    return;
+  }
+  suitable_for.value.push(value);
+  newSuitable_for.value = '';
+}
+function removeSuitable_for(index) {
+  suitable_for.value.splice(index, 1);
+}
+// 
+let newChanges_after_course = ref('');
+let changes_after_course = ref([])
+function addChanges_after_course() {
+  const value = newChanges_after_course.value.trim();
+  if (!value) return;
+  if (changes_after_course.value.includes(value)) {
+    toast.warning('این موضوع قبلاً اضافه شده است');
+    return;
+  }
+  changes_after_course.value.push(value);
+  newChanges_after_course.value = '';
+}
+function removeChanges_after_course(index) {
+  changes_after_course.value.splice(index, 1);
+}
 
 const normalizer = node => ({ id: node.id, label: node.title, children: node.all_children });
 
@@ -715,7 +941,6 @@ async function loadAttributes() {
 function addFaqToProduct() {
   newFaqErrors.value = {};
 
-  // ولیدیشن سمت کلاینت
   if (!newFaq.value.question || !newFaq.value.question.trim()) {
     newFaqErrors.value.question = ['متن سوال الزامی است'];
     return;
@@ -725,7 +950,6 @@ function addFaqToProduct() {
     return;
   }
 
-  // بررسی تکراری نبودن سوال
   if (selectedFaqs.value.some(f => f.question.trim() === newFaq.value.question.trim())) {
     toast.warning('این سوال قبلاً اضافه شده است');
     return;
@@ -737,9 +961,7 @@ function addFaqToProduct() {
     sort_order: selectedFaqs.value.length,
   });
 
-  // ریست فرم
   newFaq.value = { question: '', answer: '' };
-
   toast.success('سوال به لیست اضافه شد');
 }
 
@@ -764,7 +986,52 @@ function moveFaqDown(index) {
   selectedFaqs.value.forEach((f, i) => f.sort_order = i);
 }
 
-// ========== Images / Video / Files ==========
+// ========== Chapters / Files Methods ==========
+function addChapter() {
+  chapters.value.push({
+    title: '',
+    sort_order: chapters.value.length,
+    files: [],
+    newFile: { title: '', path: '', is_free: false }
+  });
+}
+
+function removeChapter(index) {
+  if (chapters.value[index].files.length > 0) {
+    if (!confirm('این سرفصل شامل فایل است. آیا از حذف آن مطمئن هستید؟')) return;
+  }
+  chapters.value.splice(index, 1);
+  chapters.value.forEach((c, i) => c.sort_order = i);
+  if (chapters.value.length === 0) {
+    addChapter();
+  }
+}
+
+function addFileToChapter(chapterIndex) {
+  const chapter = chapters.value[chapterIndex];
+  if (!chapter.newFile.path) {
+    toast.warning('آدرس فایل را وارد کنید');
+    return;
+  }
+
+  chapter.files.push({
+    title: chapter.newFile.title || chapter.newFile.path.split('/').pop() || 'فایل بدون عنوان',
+    description: '',
+    path: chapter.newFile.path,
+    is_free: chapter.newFile.is_free,
+    sort_order: chapter.files.length
+  });
+
+  chapter.newFile = { title: '', path: '', is_free: false };
+  toast.success('فایل اضافه شد');
+}
+
+function removeFileFromChapter(chapterIndex, fileIndex) {
+  chapters.value[chapterIndex].files.splice(fileIndex, 1);
+  chapters.value[chapterIndex].files.forEach((f, i) => f.sort_order = i);
+}
+
+// ========== Images / Video ==========
 function imagesLoaded(files) {
   for (const file of files) {
     const reader = new FileReader();
@@ -794,33 +1061,6 @@ function videoLoaded(files) {
   reader.readAsDataURL(file);
 }
 
-function addProductFile() {
-  if (!newFile.value.path) {
-    toast.warning('لطفا آدرس فایل را وارد کنید');
-    return;
-  }
-
-  productFiles.value.push({
-    title: newFile.value.title || newFile.value.path.split('/').pop() || 'فایل بدون عنوان',
-    description: '',
-    path: newFile.value.path,
-    is_free: newFile.value.is_free,
-    sort_order: productFiles.value.length
-  });
-
-  newFile.value = {
-    title: '',
-    path: '',
-    is_free: false
-  };
-
-  toast.success('فایل اضافه شد');
-}
-
-function removeProductFile(index) {
-  productFiles.value.splice(index, 1);
-}
-
 // ========== Submit ==========
 async function submitForm() {
   errors.value = {};
@@ -832,6 +1072,22 @@ async function submitForm() {
     // اطلاعات پایه
     formData.append('product_type_id', form.value.product_type_id);
     formData.append('title', form.value.title);
+    formData.append('slug', form.value.slug);
+    formData.append('video_title', form.value.video_title);
+    formData.append('prerequisite_title', form.value.prerequisite_title);
+    formData.append('changes_after_course_title', form.value.changes_after_course_title);
+
+    formData.append('prerequisite_summary', form.value.prerequisite_summary);
+    formData.append('changes_after_course_summary', form.value.changes_after_course_summary);
+    formData.append('course_files_summary', form.value.course_files_summary);
+    formData.append('course_philosophy', form.value.course_philosophy);
+
+    formData.append('prerequisites', prerequisites.value.join('#'));
+    formData.append('suitable_for', suitable_for.value.join('#'));
+    formData.append('changes_after_course', changes_after_course.value.join('#'));
+
+    formData.append('video_summary', form.value.video_summary);
+
     formData.append('description', form.value.description || '');
     formData.append('status', form.value.status);
     formData.append('product_kind', form.value.product_kind);
@@ -881,7 +1137,7 @@ async function submitForm() {
     // ویژگی‌ها
     formData.append('attributes', JSON.stringify(form.value.attributes));
 
-    // ========== سوالات متداول (ساخت + انتساب در یک درخواست) ==========
+    // ========== سوالات متداول ==========
     if (selectedFaqs.value.length > 0) {
       selectedFaqs.value.forEach((faq, index) => {
         formData.append(`faqs[${index}][question]`, faq.question);
@@ -902,16 +1158,20 @@ async function submitForm() {
       formData.append('video', form.value.video);
     }
 
-    // فایل‌ها
-    if (productFiles.value.length > 0) {
-      for (const [index, file] of productFiles.value.entries()) {
-        formData.append(`product_files[${index}][title]`, file.title || '');
-        formData.append(`product_files[${index}][description]`, file.description || '');
-        formData.append(`product_files[${index}][path]`, file.path);
-        formData.append(`product_files[${index}][is_free]`, file.is_free ? 1 : 0);
-        formData.append(`product_files[${index}][sort_order]`, index);
-      }
-    }
+    // ========== فایل‌ها به صورت گروه‌بندی شده با سرفصل ==========
+    let fileIndex = 0;
+    chapters.value.forEach((chapter, cIndex) => {
+      chapter.files.forEach((file, fIndex) => {
+        formData.append(`product_files[${fileIndex}][title]`, file.title || '');
+        formData.append(`product_files[${fileIndex}][description]`, file.description || '');
+        formData.append(`product_files[${fileIndex}][path]`, file.path);
+        formData.append(`product_files[${fileIndex}][is_free]`, file.is_free ? 1 : 0);
+        formData.append(`product_files[${fileIndex}][sort_order]`, fIndex);
+        formData.append(`product_files[${fileIndex}][chapter_title]`, chapter.title || '');
+        formData.append(`product_files[${fileIndex}][chapter_sort_order]`, cIndex);
+        fileIndex++;
+      });
+    });
 
     const { data } = await axios.post('/products', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
@@ -936,7 +1196,7 @@ async function submitForm() {
         currentStep.value = 6;
       } else if (Object.keys(errors.value).some(k => k.startsWith('faqs'))) {
         currentStep.value = 7;
-      } else if (errors.value.product_files) {
+      } else if (errors.value.product_files || Object.keys(errors.value).some(k => k.startsWith('product_files'))) {
         currentStep.value = 8;
       }
     }
