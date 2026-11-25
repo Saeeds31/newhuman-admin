@@ -66,13 +66,11 @@ const windowWidth = ref(window.innerWidth);
 const openSubmenuStates = ref({});
 const openSubmenu = ref(null);
 
-// بررسی می‌کنه که آیا لینک فعلی با مسیر داده شده مطابقت داره
 const isActiveRoute = (link) => {
   if (!link) return false;
   return route.path === link;
 };
 
-// بررسی می‌کنه که آیا زیرمنوی باز شده شامل صفحه فعال هست
 const hasActiveChild = (item) => {
   if (!item.children) return false;
   return item.children.some(child =>
@@ -80,7 +78,6 @@ const hasActiveChild = (item) => {
   );
 };
 
-// باز کردن خودکار زیرمنویی که صفحه فعال در اون قرار داره
 const autoOpenSubmenu = () => {
   menuItems.value.forEach(item => {
     if (item.children) {
@@ -100,7 +97,6 @@ const toggleSubmenu = (item) => {
   openSubmenu.value = openSubmenuStates.value[item.name] ? item.name : null;
 };
 
-// منوها
 const menuItems = ref([
   {
     name: "داشبورد",
@@ -151,7 +147,6 @@ const menuItems = ref([
     permissions: ['wallet_view', 'attributes_view', 'category_view', 'product_view', 'product_store', 'specifications_view'],
     icon: "bi-box-seam",
     children: [
-
       {
         name: "انواع محصول",
         permissions: ['producttype_view'],
@@ -192,82 +187,29 @@ const menuItems = ref([
   },
   {
     name: "فایل ها",
-    permissions: ['file_view', 'filecategory_view',],
+    permissions: ['file_view', 'filecategory_view'],
     icon: "bi-files",
     children: [
-
       {
         name: "دسته‌بندی‌ها",
         permissions: ['filecategory_view'],
-        link: "/files/categories", icon: "bi-tags"
+        link: "/files/categories",
+        icon: "bi-tags"
       },
       {
         name: "فایل ها",
         permissions: ['file_view'],
-        link: "/files", icon: "bi-files"
+        link: "/files",
+        icon: "bi-files"
       },
-
-
     ],
   },
-
-  // {
-  //   name: "محتوا",
-  //   permissions: ['menu_view', 'slider_view', 'banner_view'],
-  //   icon: "bi-layout-text-window",
-  //   children: [
-  //     {
-  //       name: "منو",
-  //       permissions: ['menu_view'],
-  //       link: "/content/menus",
-  //       icon: "bi-list"
-  //     },
-  //     {
-  //       name: "اسلایدر",
-  //       permissions: ['slider_view'],
-  //       link: "/content/sliders",
-  //       icon: "bi-images"
-  //     },
-  //     {
-  //       name: "استوری",
-  //       permissions: ['story_view'],
-  //       link: "/content/stories",
-  //       icon: "bi-list-check"
-  //     },
-  //   ],
-  // },
-
   {
     name: "گواهینامه ها",
     permissions: ['certificate_view'],
     icon: "bi-files",
     link: "/certificates",
   },
-  // {
-  //   name: "گزارشات",
-  //   permissions: ['report_users', 'report_orders', 'report_products'],
-  //   icon: "bi-bar-chart-line",
-  //   children: [
-  //     {
-  //       name: "کاربران",
-  //       permissions: ['report_users'],
-  //       link: "/reports/users",
-  //       icon: "bi-people"
-  //     },
-  //     {
-  //       name: "سفارشات",
-  //       permissions: ['report_orders'],
-  //       link: "/reports/orders",
-  //       icon: "bi-basket"
-  //     },
-  //     {
-  //       name: "محصولات",
-  //       permissions: ['report_products'],
-  //       link: "/reports/products",
-  //       icon: "bi-box2"
-  //     },
-  //   ],
-  // },
   {
     name: "فروشگاه",
     icon: "bi-shop",
@@ -287,31 +229,11 @@ const menuItems = ref([
       },
     ],
   },
-  // {
-  //   name: "مکان‌ها",
-  //   permissions: ['city_view', 'province_view'],
-  //   icon: "bi-building",
-  //   children: [
-  //     {
-  //       name: "استان‌ها",
-  //       permissions: ['province_view'],
-  //       link: "/location/provinces/list",
-  //       icon: "bi-geo-alt"
-  //     },
-  //     {
-  //       name: "شهرها",
-  //       permissions: ['city_view'],
-  //       link: "/location/cities/list",
-  //       icon: "bi-geo"
-  //     }
-  //   ]
-  // },
   {
     name: "دیدگاه‌ها",
     permissions: ['comment_products', 'comment_blogs'],
     icon: "bi-chat-dots",
     children: [
-
       {
         name: "کامنت",
         permissions: ['comment_blogs'],
@@ -325,12 +247,6 @@ const menuItems = ref([
     permissions: ['order_view', 'order_today', 'order_store'],
     icon: "bi-basket3",
     children: [
-      // {
-      //   name: "سفارشات روز",
-      //   permissions: ['order_today'],
-      //   link: "/orders/today",
-      //   icon: "bi-calendar-day"
-      // },
       {
         name: "لیست",
         permissions: ['order_view'],
@@ -346,6 +262,12 @@ const menuItems = ref([
     ],
   },
   {
+    name: "پایش دانشجویان",
+    permissions: ['order_view'],
+    icon: "bi-mortarboard",
+    link: "/reports/students-progress",
+  },
+  {
     name: "نیوتاک",
     permissions: ['discourse_view'],
     icon: "bi-chat",
@@ -356,7 +278,7 @@ const menuItems = ref([
         link: "/discourse/categories",
         icon: "bi-tags"
       },
-        {
+      {
         name: "مهمان ها",
         permissions: ['discourse_view'],
         link: "/discourse/guest/list",
@@ -399,7 +321,6 @@ const menuItems = ref([
 
 const updateWidth = () => (windowWidth.value = window.innerWidth);
 
-// وقتی مسیر تغییر می‌کنه، زیرمنوی مربوطه رو باز کن
 watch(() => route.path, () => {
   autoOpenSubmenu();
 }, { immediate: true });
@@ -412,7 +333,6 @@ onBeforeUnmount(() => window.removeEventListener("resize", updateWidth));
 </script>
 
 <style scoped>
-/* استایل اصلی سایدبار - تمیز و حرفه‌ای */
 .sidebar {
   width: 260px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -428,7 +348,6 @@ onBeforeUnmount(() => window.removeEventListener("resize", updateWidth));
   box-shadow: -2px 0 8px rgba(0, 0, 0, 0.05);
 }
 
-/* اسکرول بار سفارشی */
 .sidebar::-webkit-scrollbar {
   width: 4px;
 }
@@ -446,7 +365,6 @@ onBeforeUnmount(() => window.removeEventListener("resize", updateWidth));
   background: #5a6578;
 }
 
-/* لوگو */
 .logo-wrapper {
   border-bottom: 1px solid #2d3348 !important;
   padding: 1.25rem !important;
@@ -457,12 +375,10 @@ onBeforeUnmount(() => window.removeEventListener("resize", updateWidth));
   max-height: 40px;
 }
 
-/* محتوای منوها */
 .menu-items-wrapper {
   padding: 0.75rem 0;
 }
 
-/* آیتم منوی اصلی */
 .menu-item {
   display: flex !important;
   align-items: center !important;
@@ -492,7 +408,6 @@ onBeforeUnmount(() => window.removeEventListener("resize", updateWidth));
   width: 1.5rem;
 }
 
-/* گروه منو با زیرمنو */
 .menu-group {
   margin: 0.25rem 0;
 }
@@ -533,7 +448,6 @@ onBeforeUnmount(() => window.removeEventListener("resize", updateWidth));
   transition: transform 0.2s ease;
 }
 
-/* زیرمنو */
 .submenu-wrapper {
   margin-right: 0.5rem;
 }
@@ -566,7 +480,6 @@ onBeforeUnmount(() => window.removeEventListener("resize", updateWidth));
   width: 1.25rem;
 }
 
-/* دکمه موبایل */
 .mobile-toggle-btn {
   position: fixed;
   top: 1rem;
@@ -583,7 +496,6 @@ onBeforeUnmount(() => window.removeEventListener("resize", updateWidth));
   background: #2d3348;
 }
 
-/* ریسپانسیو */
 @media (max-width: 991px) {
   .sidebar {
     position: fixed;
@@ -601,7 +513,6 @@ onBeforeUnmount(() => window.removeEventListener("resize", updateWidth));
   }
 }
 
-/* انیمیشن‌های نرم */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.2s ease;
@@ -621,10 +532,7 @@ a.nav-link {
   color: #cfd8e3 !important;
 }
 
-/* ===== بهبودهای ریسپانسیو اضافه شده ===== */
 @media (max-width: 991.98px) {
-
-  /* اطمینان از تمام عرض بودن منوها در موبایل */
   .menu-items-wrapper {
     padding: 0.5rem 0;
   }
@@ -642,14 +550,12 @@ a.nav-link {
     font-size: 0.875rem !important;
   }
 
-  /* دکمه موبایل کمی بزرگ‌تر و خواناتر */
   .mobile-toggle-btn {
     padding: 0.625rem 0.875rem;
     font-size: 1.125rem;
   }
 }
 
-/* در صفحات بسیار کوچک، سایدبار کمی باریک‌تر */
 @media (max-width: 400px) {
   .sidebar {
     width: 240px;
@@ -671,7 +577,6 @@ a.nav-link {
   }
 }
 
-/* وقتی سایدبار در دسکتاپ جمع می‌شود (در صورت نیاز) */
 @media (min-width: 992px) {
   .mobile-toggle-btn {
     display: none !important;

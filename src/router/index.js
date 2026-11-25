@@ -348,6 +348,12 @@ const routes = [
   },
 
   {
+    path: "/reports/students-progress",
+    name: "reports-students-progress",
+    component: () => import("@/views/reports/StudentsProgress.vue"),
+  },
+
+  {
     path: "/shop/coupons",
     name: "shop-coupons",
     component: () => import("@/views/shop/Coupons/list.vue"),
