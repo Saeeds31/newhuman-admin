@@ -178,7 +178,21 @@ const routes = [
     name: "products-edit",
     component: () => import("@/views/products/Product/edit.vue"),
   },
-
+  {
+    path: "/books",
+    name: "books-list",
+    component: () => import("@/views/books/list.vue"),
+  },
+  {
+    path: "/books/create",
+    name: "books-create",
+    component: () => import("@/views/books/create.vue"),
+  },
+  {
+    path: "/books/:id/edit",
+    name: "books-edit",
+    component: () => import("@/views/books/edit.vue"),
+  },
   {
     path: "/settings",
     name: "settings",

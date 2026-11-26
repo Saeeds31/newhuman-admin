@@ -186,6 +186,25 @@ const menuItems = ref([
     ],
   },
   {
+    name: "کتاب‌های چاپی",
+    permissions: ['product_view', 'product_store'],
+    icon: "bi-book",
+    children: [
+      {
+        name: "لیست کتاب‌ها",
+        permissions: ['product_view'],
+        link: "/books",
+        icon: "bi-journal-text"
+      },
+      {
+        name: "افزودن کتاب",
+        permissions: ['product_store'],
+        link: "/books/create",
+        icon: "bi-plus-square"
+      },
+    ],
+  },
+  {
     name: "فایل ها",
     permissions: ['file_view', 'filecategory_view'],
     icon: "bi-files",
