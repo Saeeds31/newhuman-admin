@@ -2,7 +2,7 @@
   <div class="container py-4" v-if="checkPermission(['product_update'])">
     <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <h3 class="mb-0"><i class="bi bi-pencil-square"></i> ویرایش کتاب چاپی</h3>
+        <h3 class="mb-0"><i class="bi bi-pencil-square"></i> ویرایش کتاب</h3>
         <router-link to="/books" class="btn btn-outline-secondary btn-sm">
           <i class="bi bi-arrow-right"></i> بازگشت به لیست کتاب‌ها
         </router-link>
@@ -43,7 +43,15 @@
                   <input v-model="form.slug" type="text" class="form-control" dir="ltr" />
                 </div>
 
-                <div class="col-md-8 mb-3">
+                <div class="col-md-4 mb-3">
+                  <label class="form-label fw-bold">نوع نسخه کتاب <span class="text-danger">*</span></label>
+                  <select v-model="bookMeta.format" class="form-control" @change="onFormatChange">
+                    <option value="printed">نسخه چاپی (نیازمند ارسال پستی)</option>
+                    <option value="pdf">نسخه دیجیتال (فایل PDF — بدون نیاز به پست)</option>
+                  </select>
+                </div>
+
+                <div class="col-md-4 mb-3">
                   <label class="form-label">زیرعنوان کتاب (Subtitle)</label>
                   <input v-model="bookMeta.subtitle" type="text" class="form-control" />
                 </div>
@@ -113,16 +121,16 @@
                 </div>
 
                 <div class="col-md-3 mb-3">
-                  <label class="form-label">نوبت چاپ</label>
+                  <label class="form-label">نوبت چاپ / ویرایش</label>
                   <input v-model="bookMeta.edition" type="text" class="form-control" />
                 </div>
 
-                <div class="col-md-6 mb-3">
+                <div class="col-md-6 mb-3" v-if="bookMeta.format !== 'pdf'">
                   <label class="form-label">نوع جلد و قطع</label>
                   <input v-model="bookMeta.cover_type" type="text" class="form-control" />
                 </div>
 
-                <div class="col-md-6 mb-3">
+                <div :class="bookMeta.format !== 'pdf' ? 'col-md-6 mb-3' : 'col-md-12 mb-3'">
                   <label class="form-label">دسته‌بندی کتاب</label>
                   <Treeselect
                     v-model="form.categories"
@@ -241,19 +249,19 @@
                   </div>
                 </template>
 
-                <div class="col-md-6 mb-3">
+                <div class="col-md-6 mb-3" v-if="bookMeta.format !== 'pdf'">
                   <label class="form-label">موجودی انبار (تعداد جلد)</label>
                   <input v-model.number="form.stock" type="number" class="form-control" min="0" />
                 </div>
 
                 <div class="col-md-6 mb-3">
-                  <label class="form-label">کد انبار (SKU)</label>
+                  <label class="form-label">کد محصول / انبار (SKU)</label>
                   <input v-model="form.sku" type="text" class="form-control" dir="ltr" />
                 </div>
               </div>
             </div>
 
-            <!-- استپ ۵: جلد و سئو -->
+            <!-- استپ ۵: جلد، فایل PDF و سئو -->
             <div v-if="currentStep === 4" class="step-panel">
               <div class="row">
                 <!-- تصاویر فعلی -->
@@ -299,6 +307,17 @@
                       </div>
                     </div>
                   </div>
+                </div>
+
+                <div class="col-md-6 mb-3" v-if="bookMeta.format === 'pdf'">
+                  <label class="form-label fw-bold text-primary">لینک فایل کامل کتاب (PDF) برای خریداران</label>
+                  <input
+                    v-model="bookMeta.pdf_url"
+                    type="text"
+                    class="form-control"
+                    dir="ltr"
+                    placeholder="آدرس فایل کامل PDF از بخش مدیریت فایل‌ها"
+                  />
                 </div>
 
                 <div class="col-md-6 mb-3">
@@ -370,6 +389,8 @@ const uploadedImages = ref([]);
 const newHighlight = ref('');
 
 const bookMeta = ref({
+  format: 'printed', // printed | pdf
+  pdf_url: '',
   subtitle: '',
   author: 'دکتر احسان امیریان',
   publisher: 'انتشارات نیوهیومن',
@@ -419,6 +440,18 @@ const finalPrice = computed(() => {
   }
   return price;
 });
+
+function onFormatChange() {
+  if (bookMeta.value.format === 'pdf') {
+    if (!bookMeta.value.badge || bookMeta.value.badge === 'نسخه چاپی') {
+      bookMeta.value.badge = 'نسخه دیجیتال (PDF)';
+    }
+  } else {
+    if (!bookMeta.value.badge || bookMeta.value.badge === 'نسخه دیجیتال (PDF)') {
+      bookMeta.value.badge = 'نسخه چاپی';
+    }
+  }
+}
 
 function numberFormat(value) {
   return new Intl.NumberFormat('fa-IR').format(value || 0);
@@ -501,6 +534,8 @@ async function loadBook() {
 
     if (item.book_meta) {
       bookMeta.value = {
+        format: item.book_meta.format || 'printed',
+        pdf_url: item.book_meta.pdf_url || '',
         subtitle: item.book_meta.subtitle || '',
         author: item.book_meta.author || 'دکتر احسان امیریان',
         publisher: item.book_meta.publisher || 'انتشارات نیوهیومن',

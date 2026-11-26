@@ -2,7 +2,7 @@
   <div class="container py-4" v-if="checkPermission(['product_store'])">
     <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <h3 class="mb-0"><i class="bi bi-book"></i> افزودن کتاب چاپی جدید</h3>
+        <h3 class="mb-0"><i class="bi bi-book"></i> افزودن کتاب جدید</h3>
         <router-link to="/books" class="btn btn-outline-secondary btn-sm">
           <i class="bi bi-arrow-right"></i> بازگشت به لیست کتاب‌ها
         </router-link>
@@ -40,7 +40,15 @@
                   <span v-if="errors.slug" class="text-danger small">{{ errors.slug[0] }}</span>
                 </div>
 
-                <div class="col-md-8 mb-3">
+                <div class="col-md-4 mb-3">
+                  <label class="form-label fw-bold">نوع نسخه کتاب <span class="text-danger">*</span></label>
+                  <select v-model="bookMeta.format" class="form-control" @change="onFormatChange">
+                    <option value="printed">نسخه چاپی (نیازمند ارسال پستی)</option>
+                    <option value="pdf">نسخه دیجیتال (فایل PDF — بدون نیاز به پست)</option>
+                  </select>
+                </div>
+
+                <div class="col-md-4 mb-3">
                   <label class="form-label">زیرعنوان کتاب (Subtitle)</label>
                   <input
                     v-model="bookMeta.subtitle"
@@ -56,7 +64,7 @@
                     v-model="bookMeta.badge"
                     type="text"
                     class="form-control"
-                    placeholder="مثلاً: پرفروش‌ترین اثر"
+                    placeholder="مثلاً: نسخه چاپی / نسخه PDF"
                   />
                 </div>
 
@@ -121,11 +129,11 @@
                 </div>
 
                 <div class="col-md-3 mb-3">
-                  <label class="form-label">نوبت چاپ</label>
-                  <input v-model="bookMeta.edition" type="text" class="form-control" placeholder="چاپ سوم" />
+                  <label class="form-label">نوبت چاپ / ویرایش</label>
+                  <input v-model="bookMeta.edition" type="text" class="form-control" placeholder="چاپ اول" />
                 </div>
 
-                <div class="col-md-6 mb-3">
+                <div class="col-md-6 mb-3" v-if="bookMeta.format !== 'pdf'">
                   <label class="form-label">نوع جلد و قطع</label>
                   <input
                     v-model="bookMeta.cover_type"
@@ -135,7 +143,7 @@
                   />
                 </div>
 
-                <div class="col-md-6 mb-3">
+                <div :class="bookMeta.format !== 'pdf' ? 'col-md-6 mb-3' : 'col-md-12 mb-3'">
                   <label class="form-label">دسته‌بندی کتاب</label>
                   <Treeselect
                     v-model="form.categories"
@@ -151,7 +159,6 @@
             <!-- استپ ۳: سرفصل‌های کتاب و دستاوردها -->
             <div v-if="currentStep === 2" class="step-panel">
               <div class="row">
-                <!-- نکات کلیدی کتاب -->
                 <div class="col-12 mb-4">
                   <label class="form-label fw-bold">دستاوردها و نکات کلیدی کتاب</label>
                   <div class="input-group mb-2">
@@ -180,7 +187,6 @@
                   </ul>
                 </div>
 
-                <!-- سرفصل‌های کتاب (TOC) -->
                 <div class="col-12">
                   <div class="d-flex justify-content-between align-items-center mb-2">
                     <label class="form-label fw-bold mb-0">فهرست سرفصل‌ها و بخش‌های کتاب</label>
@@ -266,19 +272,19 @@
                   </div>
                 </template>
 
-                <div class="col-md-6 mb-3">
+                <div class="col-md-6 mb-3" v-if="bookMeta.format !== 'pdf'">
                   <label class="form-label">موجودی انبار (تعداد جلد)</label>
                   <input v-model.number="form.stock" type="number" class="form-control" min="0" />
                 </div>
 
                 <div class="col-md-6 mb-3">
-                  <label class="form-label">کد انبار (SKU)</label>
+                  <label class="form-label">کد محصول / انبار (SKU)</label>
                   <input v-model="form.sku" type="text" class="form-control" dir="ltr" placeholder="BOOK-001" />
                 </div>
               </div>
             </div>
 
-            <!-- استپ ۵: تصویر جلد، فایل نمونه و سئو -->
+            <!-- استپ ۵: تصویر جلد، فایل PDF و سئو -->
             <div v-if="currentStep === 4" class="step-panel">
               <div class="row">
                 <div class="col-12 mb-3">
@@ -303,14 +309,25 @@
                   </div>
                 </div>
 
+                <div class="col-md-6 mb-3" v-if="bookMeta.format === 'pdf'">
+                  <label class="form-label fw-bold text-primary">لینک فایل کامل کتاب (PDF) برای خریداران</label>
+                  <input
+                    v-model="bookMeta.pdf_url"
+                    type="text"
+                    class="form-control"
+                    dir="ltr"
+                    placeholder="آدرس فایل کامل PDF از بخش مدیریت فایل‌ها"
+                  />
+                </div>
+
                 <div class="col-md-6 mb-3">
-                  <label class="form-label">لینک فایل نمونه PDF (اختیاری)</label>
+                  <label class="form-label">لینک فایل نمونه رایگان PDF (اختیاری)</label>
                   <input
                     v-model="samplePdfPath"
                     type="text"
                     class="form-control"
                     dir="ltr"
-                    placeholder="آدرس فایل PDF از بخش مدیریت فایل‌ها"
+                    placeholder="آدرس فایل نمونه PDF از بخش مدیریت فایل‌ها"
                   />
                 </div>
 
@@ -379,6 +396,8 @@ const samplePdfPath = ref('');
 const newHighlight = ref('');
 
 const bookMeta = ref({
+  format: 'printed', // printed | pdf
+  pdf_url: '',
   subtitle: '',
   author: 'دکتر احسان امیریان',
   publisher: 'انتشارات نیوهیومن',
@@ -428,6 +447,19 @@ const finalPrice = computed(() => {
   }
   return price;
 });
+
+function onFormatChange() {
+  if (bookMeta.value.format === 'pdf') {
+    if (!bookMeta.value.badge || bookMeta.value.badge === 'نسخه چاپی') {
+      bookMeta.value.badge = 'نسخه دیجیتال (PDF)';
+    }
+    form.value.stock = 9999;
+  } else {
+    if (!bookMeta.value.badge || bookMeta.value.badge === 'نسخه دیجیتال (PDF)') {
+      bookMeta.value.badge = 'نسخه چاپی';
+    }
+  }
+}
 
 function numberFormat(value) {
   return new Intl.NumberFormat('fa-IR').format(value || 0);
@@ -540,13 +572,24 @@ async function submitForm() {
       }
     }
 
+    let fileIdx = 0;
     if (samplePdfPath.value.trim()) {
-      formData.append('product_files[0][title]', 'نسخه نمونه کتاب (PDF)');
-      formData.append('product_files[0][path]', samplePdfPath.value.trim());
-      formData.append('product_files[0][is_free]', 1);
-      formData.append('product_files[0][sort_order]', 0);
-      formData.append('product_files[0][chapter_title]', 'فایل نمونه');
-      formData.append('product_files[0][chapter_sort_order]', 0);
+      formData.append(`product_files[${fileIdx}][title]`, 'نسخه نمونه کتاب (PDF)');
+      formData.append(`product_files[${fileIdx}][path]`, samplePdfPath.value.trim());
+      formData.append(`product_files[${fileIdx}][is_free]`, 1);
+      formData.append(`product_files[${fileIdx}][sort_order]`, 0);
+      formData.append(`product_files[${fileIdx}][chapter_title]`, 'فایل نمونه');
+      formData.append(`product_files[${fileIdx}][chapter_sort_order]`, 0);
+      fileIdx++;
+    }
+
+    if (bookMeta.value.format === 'pdf' && bookMeta.value.pdf_url.trim()) {
+      formData.append(`product_files[${fileIdx}][title]`, 'فایل کامل کتاب (PDF)');
+      formData.append(`product_files[${fileIdx}][path]`, bookMeta.value.pdf_url.trim());
+      formData.append(`product_files[${fileIdx}][is_free]`, form.value.is_free ? 1 : 0);
+      formData.append(`product_files[${fileIdx}][sort_order]`, 1);
+      formData.append(`product_files[${fileIdx}][chapter_title]`, 'نسخه دیجیتال کتاب');
+      formData.append(`product_files[${fileIdx}][chapter_sort_order]`, 1);
     }
 
     await axios.post('/products', formData, {
