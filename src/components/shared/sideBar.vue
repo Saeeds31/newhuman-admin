@@ -304,7 +304,7 @@ const menuItems = ref([
         icon: "bi-tags"
       },
       {
-        name: "لیست گفتومان",
+        name: "لیست گفت‌وگو",
         permissions: ['discourse_view'],
         link: "/discourse/list",
         icon: "bi-file-text"
@@ -335,6 +335,12 @@ const menuItems = ref([
     permissions: ['setting_view'],
     icon: "bi-gear",
     link: "/settings",
+  },
+  {
+    name: "جلسات مشاوره (نیومیت)",
+    permissions: ['setting_view'],
+    icon: "bi-calendar2-check",
+    link: "/consultations",
   },
 ]);
 

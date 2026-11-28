@@ -472,6 +472,11 @@ const routes = [
     name: "orders-show",
     component: () => import("@/views/orders/show.vue"),
   },
+  {
+    path: "/consultations",
+    name: "consultations-admin",
+    component: () => import("@/views/consultations/index.vue"),
+  },
   { path: "/:pathMatch(.*)*", redirect: "/dashboard" },
 ];
 const router = createRouter({
