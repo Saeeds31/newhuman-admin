@@ -1,26 +1,50 @@
-<template>
+﻿<template>
     <div class="users-page container mt-3 mt-md-4 px-2 px-md-3" v-if="checkPermission(['user_view'])">
         <!-- Header -->
         <div class="card mb-2 header-card">
             <div class="card-header">
-                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 mb-3">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 mb-2">
                     <h3 class="mb-0 page-title">
                         <i class="bi bi-people-fill"></i>
-                        <span>مدیریت کاربران</span>
+                        <span>مدیریت یکپارچه کاربران و نقش‌ها</span>
                     </h3>
-                    <router-link to="/users/create" class="btn btn-primary add-btn">
-                        <i class="bi bi-plus"></i>
-                        <span>افزودن</span>
-                    </router-link>
+                    <div class="d-flex flex-wrap gap-2">
+                        <router-link
+                            v-if="checkPermission(['role_view'])"
+                            to="/users/roles"
+                            class="btn btn-outline-secondary add-btn"
+                        >
+                            <i class="bi bi-shield-lock"></i>
+                            <span>مدیریت نقش‌ها</span>
+                        </router-link>
+                        <router-link to="/users/create" class="btn btn-primary add-btn">
+                            <i class="bi bi-plus"></i>
+                            <span>افزودن کاربر</span>
+                        </router-link>
+                    </div>
                 </div>
             </div>
             <div class="card-body">
-                <input v-model="filters.search" @input="getUsers" type="text" class="form-control search-input"
-                    placeholder="جستجو بر اساس نام یا موبایل" />
+                <div class="row g-2 align-items-center">
+                    <div class="col-12 col-md-7">
+                        <input
+                            v-model="filters.search"
+                            @input="onSearchInput"
+                            type="text"
+                            class="form-control search-input"
+                            placeholder="جستجو بر اساس نام، موبایل یا کدملی..."
+                        />
+                    </div>
+                    <div class="col-12 col-md-5">
+                        <select v-model="filters.roleType" class="form-select search-input">
+                            <option value="all">همه کاربران و مدیران ({{ mergedUsers.length }})</option>
+                            <option value="managers">مدیران و نقش‌های مدیریتی</option>
+                            <option value="customers">مشتریان / کاربران عادی</option>
+                        </select>
+                    </div>
+                </div>
             </div>
         </div>
-
-     
 
         <!-- Table -->
         <div class="card">
@@ -37,7 +61,8 @@
                             <thead>
                                 <tr>
                                     <th>شناسه</th>
-                                    <th>نام کامل</th>
+                                    <th>کاربر</th>
+                                    <th>نقش‌ها</th>
                                     <th>موبایل</th>
                                     <th>کدملی</th>
                                     <th>تاریخ تولد</th>
@@ -45,10 +70,36 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="user in users.data" :key="user.id">
+                                <tr v-for="user in filteredUsers" :key="user.id">
                                     <td>{{ user.id }}</td>
-                                    <td>{{ user.full_name }}</td>
-                                    <td>{{ user.mobile }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="user-avatar-sm">
+                                                <img
+                                                    v-if="resolveUserAvatar(user) && !brokenAvatars[user.id]"
+                                                    :src="resolveUserAvatar(user)"
+                                                    :alt="user.full_name"
+                                                    class="user-avatar-img"
+                                                    @error="brokenAvatars[user.id] = true"
+                                                />
+                                                <span v-else>{{ getInitials(user.full_name) }}</span>
+                                            </div>
+                                            <span class="fw-semibold">{{ user.full_name || 'بدون نام' }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex flex-wrap gap-1">
+                                            <span
+                                                v-for="role in getUserRoleBadges(user)"
+                                                :key="role.key"
+                                                class="badge rounded-pill"
+                                                :class="role.badgeClass"
+                                            >
+                                                {{ role.label }}
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td dir="ltr" class="text-end">{{ user.mobile }}</td>
                                     <td>{{ user.national_code ?? '-' }}</td>
                                     <td>{{ user.birth_date ?? '-' }}</td>
                                     <td>
@@ -57,11 +108,24 @@
                                                 <i class="bi bi-pen"></i>
                                                 <span>ویرایش</span>
                                             </router-link>
+                                            <router-link
+                                                v-if="checkPermission(['manager_update'])"
+                                                :to="`/users/managers/${user.id}/edit`"
+                                                class="btn btn-sm btn-warning text-dark"
+                                            >
+                                                <i class="bi bi-person-badge"></i>
+                                                <span>نقش‌ها</span>
+                                            </router-link>
                                             <button class="btn btn-sm btn-danger" @click="confirmDelete(user.id)">
                                                 <i class="bi bi-trash3-fill"></i>
                                                 <span>حذف</span>
                                             </button>
                                         </div>
+                                    </td>
+                                </tr>
+                                <tr v-if="filteredUsers.length === 0">
+                                    <td colspan="7" class="text-center py-4 text-muted">
+                                        کاربری با این مشخصات یافت نشد
                                     </td>
                                 </tr>
                             </tbody>
@@ -71,13 +135,34 @@
                     <!-- ===== نمایش کارتی در موبایل ===== -->
                     <div class="d-md-none user-cards">
                         <div
-                            v-for="user in users.data"
+                            v-for="user in filteredUsers"
                             :key="user.id"
                             class="user-card"
                         >
                             <div class="user-card-header">
                                 <div class="user-id-badge">#{{ user.id }}</div>
-                                <div class="user-name">{{ user.full_name }}</div>
+                                <div class="user-avatar-sm">
+                                    <img
+                                        v-if="resolveUserAvatar(user) && !brokenAvatars[user.id]"
+                                        :src="resolveUserAvatar(user)"
+                                        :alt="user.full_name"
+                                        class="user-avatar-img"
+                                        @error="brokenAvatars[user.id] = true"
+                                    />
+                                    <span v-else>{{ getInitials(user.full_name) }}</span>
+                                </div>
+                                <div class="user-name">{{ user.full_name || 'بدون نام' }}</div>
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-1 mb-2">
+                                <span
+                                    v-for="role in getUserRoleBadges(user)"
+                                    :key="role.key"
+                                    class="badge rounded-pill"
+                                    :class="role.badgeClass"
+                                >
+                                    {{ role.label }}
+                                </span>
                             </div>
 
                             <div class="user-card-body">
@@ -103,6 +188,14 @@
                                     <i class="bi bi-pen"></i>
                                     <span>ویرایش</span>
                                 </router-link>
+                                <router-link
+                                    v-if="checkPermission(['manager_update'])"
+                                    :to="`/users/managers/${user.id}/edit`"
+                                    class="btn btn-sm btn-warning text-dark flex-fill"
+                                >
+                                    <i class="bi bi-person-badge"></i>
+                                    <span>نقش‌ها</span>
+                                </router-link>
                                 <button class="btn btn-sm btn-danger flex-fill" @click="confirmDelete(user.id)">
                                     <i class="bi bi-trash3-fill"></i>
                                     <span>حذف</span>
@@ -111,17 +204,22 @@
                         </div>
 
                         <!-- حالت خالی -->
-                        <div v-if="!users.data || users.data.length === 0" class="text-center py-5 text-muted">
+                        <div v-if="filteredUsers.length === 0" class="text-center py-5 text-muted">
                             <i class="bi bi-inbox fs-1 d-block mb-2"></i>
                             <p>کاربری یافت نشد</p>
                         </div>
                     </div>
 
                     <!-- Pagination -->
-                    <b-pagination v-model="currentPage" :total-rows="users.total" v-if="users.last_page != 1"
-                        :per-page="users.per_page" @Update:modelValue="changePage" align="center"
-                        class="mt-3 pagination-responsive"></b-pagination>
-
+                    <b-pagination
+                        v-model="currentPage"
+                        :total-rows="users.total"
+                        v-if="users.last_page && users.last_page != 1 && filters.roleType === 'all'"
+                        :per-page="users.per_page"
+                        @Update:modelValue="changePage"
+                        align="center"
+                        class="mt-3 pagination-responsive"
+                    ></b-pagination>
                 </div>
             </div>
         </div>
@@ -129,62 +227,212 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, computed, reactive, onMounted } from "vue";
 import axios from "axios";
 import Swal from "sweetalert2";
 import { useRoute, useRouter } from "vue-router";
 import { useAdmin } from '@/stores/modules/admin';
+
 const store = useAdmin();
 const checkPermission = store.checkPermission;
 const router = useRouter();
 const route = useRoute();
-const users = ref({ data: [] });
+
+const users = ref({ data: [], total: 0, last_page: 1, per_page: 20 });
+const managersList = ref([]);
+const currentAdminUser = ref(null);
 const loading = ref(false);
-const filters = ref({ search: "" });
+const filters = ref({ search: "", roleType: "all" });
 const currentPage = ref(1);
+const brokenAvatars = reactive({});
+const bridgeAvatars = reactive({});
 
 let abortController = null;
+let searchTimer = null;
+
+const getInitials = (name) => {
+    const clean = String(name || "").trim();
+    return clean ? clean.charAt(0) : "ک";
+};
+
+const normalizeAvatar = (raw) => {
+    if (!raw || typeof raw !== "string") return "";
+    const val = raw.trim();
+    if (!val) return "";
+    if (/^(https?:\/\/|data:image\/|blob:)/i.test(val)) return val;
+    const clean = val.replace(/^\/+/, "");
+    return clean.startsWith("storage_public/")
+        ? `https://api.ehsanamirian.com/${clean}`
+        : `https://api.ehsanamirian.com/storage_public/${clean}`;
+};
+
+const resolveUserAvatar = (user) => {
+    if (user?.id && bridgeAvatars[user.id]) return bridgeAvatars[user.id];
+    const direct = user?.avatar_url || user?.avatar || user?.photo || "";
+    return direct ? normalizeAvatar(direct) : "";
+};
+
+const syncBridgeAvatar = async (user) => {
+    const uid = user?.id;
+    if (!uid || bridgeAvatars[uid]) return;
+    try {
+        const res = await fetch(`http://localhost:3001/api/user/avatar?userId=${encodeURIComponent(uid)}&phone=${encodeURIComponent(user?.mobile || "")}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data?.avatar) {
+            bridgeAvatars[uid] = data.avatar;
+            brokenAvatars[uid] = false;
+        }
+    } catch {
+        // ignore if local frontend bridge is offline
+    }
+};
+
+const isManagerUser = (user) => {
+    const roles = Array.isArray(user?.roles) ? user.roles : [];
+    if (roles.some((r) => r?.slug && r.slug !== "customer")) return true;
+    return Boolean(user?._isManager);
+};
+
+const getUserRoleBadges = (user) => {
+    const roles = Array.isArray(user?.roles) ? user.roles : [];
+    if (roles.length > 0) {
+        return roles.map((r, idx) => {
+            const slug = String(r?.slug || "").toLowerCase();
+            let badgeClass = "bg-secondary text-white";
+            if (slug === "superadmin" || slug === "admin") {
+                badgeClass = "bg-danger text-white";
+            } else if (slug !== "customer") {
+                badgeClass = "bg-primary text-white";
+            } else {
+                badgeClass = "bg-light text-dark border";
+            }
+            return {
+                key: r?.id ?? `${user.id}-${idx}`,
+                label: r?.name || r?.slug || "کاربر",
+                badgeClass,
+            };
+        });
+    }
+    if (user?._isManager) {
+        return [{ key: "mgr", label: "مدیر سیستم", badgeClass: "bg-primary text-white" }];
+    }
+    return [{ key: "cust", label: "مشتری / کاربر عادی", badgeClass: "bg-light text-dark border" }];
+};
+
+const mergedUsers = computed(() => {
+    const map = new Map();
+    const customerRows = Array.isArray(users.value?.data) ? users.value.data : [];
+
+    for (const u of customerRows) {
+        if (u?.id != null) {
+            map.set(Number(u.id), { ...u });
+        }
+    }
+
+    for (const m of managersList.value || []) {
+        if (m?.id == null) continue;
+        const id = Number(m.id);
+        const existing = map.get(id) || {};
+        map.set(id, {
+            ...existing,
+            ...m,
+            roles: (Array.isArray(m.roles) && m.roles.length > 0) ? m.roles : (existing.roles || []),
+            _isManager: true,
+        });
+    }
+
+    if (currentAdminUser.value?.id != null) {
+        const id = Number(currentAdminUser.value.id);
+        const existing = map.get(id) || {};
+        map.set(id, {
+            ...existing,
+            ...currentAdminUser.value,
+            roles: (Array.isArray(currentAdminUser.value.roles) && currentAdminUser.value.roles.length > 0)
+                ? currentAdminUser.value.roles
+                : (existing.roles || []),
+            _isManager: true,
+        });
+    }
+
+    return Array.from(map.values()).sort((a, b) => Number(a.id) - Number(b.id));
+});
+
+const filteredUsers = computed(() => {
+    const q = String(filters.value.search || "").trim().toLowerCase();
+    return mergedUsers.value.filter((u) => {
+        if (filters.value.roleType === "managers" && !isManagerUser(u)) return false;
+        if (filters.value.roleType === "customers" && isManagerUser(u)) return false;
+        if (!q) return true;
+        const name = String(u.full_name || "").toLowerCase();
+        const mobile = String(u.mobile || "").toLowerCase();
+        const ncode = String(u.national_code || "").toLowerCase();
+        return name.includes(q) || mobile.includes(q) || ncode.includes(q);
+    });
+});
 
 const getUsers = async (page = 1) => {
     loading.value = true;
 
-    // اگر درخواست قبلی وجود داشت، کنسل کن
     if (abortController) {
         abortController.abort();
     }
-
     abortController = new AbortController();
 
     try {
-        const response = await axios.get("/users", {
-            params: {
-                page,
-                search: filters.value.search,
-            },
-            signal: abortController.signal,
-        });
+        const [usersRes, managersRes, adminInfoRes] = await Promise.allSettled([
+            axios.get("/users", {
+                params: {
+                    page,
+                    search: filters.value.search,
+                },
+                signal: abortController.signal,
+            }),
+            axios.get("/user-managers", {
+                params: {
+                    search: filters.value.search,
+                },
+                signal: abortController.signal,
+            }),
+            axios.get("/admin-info", {
+                signal: abortController.signal,
+            }),
+        ]);
 
-        users.value = response.data;
-        currentPage.value = response.data.current_page;
+        if (usersRes.status === "fulfilled") {
+            users.value = usersRes.value.data;
+            currentPage.value = usersRes.value.data.current_page || 1;
+        }
+        if (managersRes.status === "fulfilled") {
+            const mData = managersRes.value.data;
+            managersList.value = Array.isArray(mData) ? mData : (Array.isArray(mData?.data) ? mData.data : []);
+        }
+        if (adminInfoRes.status === "fulfilled" && adminInfoRes.value.data?.user) {
+            currentAdminUser.value = adminInfoRes.value.data.user;
+        }
+
+        mergedUsers.value.forEach((u) => syncBridgeAvatar(u));
     } catch (error) {
-        if (axios.isCancel(error)) {
-            console.log('درخواست قبلی کنسل شد:', error.message);
-        } else {
-            console.error('خطا در دریافت کاربران:', error);
+        if (!axios.isCancel(error)) {
+            console.error("خطا در دریافت کاربران:", error);
         }
     } finally {
         loading.value = false;
     }
 };
 
-
+const onSearchInput = () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+        getUsers(1);
+    }, 300);
+};
 
 const changePage = (page) => {
     if (page) {
-        router.replace({ name: route.name, query: { page: page } })
-        getUsers(page)
+        router.replace({ name: route.name, query: { page } });
+        getUsers(page);
     }
-    else currentUrl = "/products"
 };
 
 const confirmDelete = (id) => {
@@ -205,13 +453,12 @@ const confirmDelete = (id) => {
 };
 
 onMounted(() => {
-    currentPage.value = route.query.page ?? 1;
+    currentPage.value = Number(route.query.page) || 1;
     getUsers(currentPage.value);
 });
 </script>
 
 <style scoped>
-/* ===== هدر صفحه ===== */
 .header-card .card-header {
     padding: 16px 20px;
     background: transparent;
@@ -221,7 +468,7 @@ onMounted(() => {
 .page-title {
     font-weight: 700;
     color: #2d3436;
-    font-size: 1.5rem;
+    font-size: 1.4rem;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -247,7 +494,27 @@ onMounted(() => {
     box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.1);
 }
 
-/* ===== جدول ===== */
+.user-avatar-sm {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #eef0f7;
+    color: #3b4256;
+    font-weight: 700;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.user-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
 .table {
     margin-bottom: 0;
 }
@@ -265,7 +532,6 @@ onMounted(() => {
     font-size: 0.9rem;
 }
 
-/* ===== کارت‌های موبایل ===== */
 .user-cards {
     display: flex;
     flex-direction: column;
@@ -278,12 +544,6 @@ onMounted(() => {
     border-radius: 12px;
     padding: 14px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-    transition: all 0.2s ease;
-}
-
-.user-card:hover {
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
-    transform: translateY(-2px);
 }
 
 .user-card-header {
@@ -367,79 +627,17 @@ onMounted(() => {
     white-space: nowrap;
 }
 
-.user-card-actions .btn span {
-    display: none;
-}
-
-/* ===== Pagination ===== */
 .pagination-responsive {
     flex-wrap: wrap;
     justify-content: center;
 }
 
-/* ========================================= */
-/* ===== موبایل (کمتر از 768px) ===== */
-/* ========================================= */
 @media (max-width: 767.98px) {
-    .header-card .card-header {
-        padding: 12px 14px;
-    }
-
-    .header-card .card-body {
-        padding: 12px 14px;
-    }
-
     .page-title {
         font-size: 1.15rem;
-        justify-content: center;
-        text-align: center;
-        width: 100%;
-    }
-
-    .add-btn {
-        width: 100%;
-    }
-
-    .search-input {
-        padding: 9px 12px;
-        font-size: 0.9rem;
-    }
-
-    /* نمایش label دکمه‌ها در موبایل */
-    .user-card-actions .btn span {
-        display: inline;
     }
 }
 
-/* ========================================= */
-/* ===== موبایل کوچک (کمتر از 400px) ===== */
-/* ========================================= */
-@media (max-width: 399.98px) {
-    .page-title {
-        font-size: 1rem;
-    }
-
-    .user-card {
-        padding: 12px;
-    }
-
-    .user-name {
-        font-size: 0.9rem;
-    }
-
-    .user-info-row {
-        font-size: 0.78rem;
-    }
-
-    .user-card-actions .btn {
-        font-size: 0.7rem;
-        padding: 5px 6px;
-    }
-}
-
-/* ========================================= */
-/* ===== دسکتاپ: مخفی کردن کارت‌ها ===== */
-/* ========================================= */
 @media (min-width: 768px) {
     .user-cards {
         display: none;
