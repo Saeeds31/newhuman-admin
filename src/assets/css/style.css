@@ -1,60 +1,151 @@
 @import "../../../node_modules/vue-multiselect/dist/vue-multiselect.min.css";
 
+/* === تعریف خانواده کامل فونت یکان بخ با تمامی وزن‌ها (100 تا 950) === */
+@font-face {
+  font-family: "YekanBakh";
+  src: url("../fonts/yekanBakh/YekanBakh-Thin.woff2") format("woff2"),
+       url("../fonts/yekanBakh/YekanBakh-Thin.woff") format("woff");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "YekanBakh";
+  src: url("../fonts/yekanBakh/YekanBakh-Light.woff2") format("woff2"),
+       url("../fonts/yekanBakh/YekanBakh-Light.woff") format("woff");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "YekanBakh";
+  src: url("../fonts/yekanBakh/YekanBakh-Regular.woff2") format("woff2"),
+       url("../fonts/yekanBakh/YekanBakh-Regular.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "YekanBakh";
+  src: url("../fonts/yekanBakh/YekanBakh-SemiBold.woff2") format("woff2"),
+       url("../fonts/yekanBakh/YekanBakh-SemiBold.woff") format("woff");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "YekanBakh";
+  src: url("../fonts/yekanBakh/YekanBakh-Bold.woff2") format("woff2"),
+       url("../fonts/yekanBakh/YekanBakh-Bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "YekanBakh";
+  src: url("../fonts/yekanBakh/YekanBakh-ExtraBold.woff2") format("woff2"),
+       url("../fonts/yekanBakh/YekanBakh-ExtraBold.woff") format("woff");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "YekanBakh";
+  src: url("../fonts/yekanBakh/YekanBakh-Black.woff2") format("woff2"),
+       url("../fonts/yekanBakh/YekanBakh-Black.woff") format("woff");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "YekanBakh";
+  src: url("../fonts/yekanBakh/YekanBakh-ExtraBlack.woff2") format("woff2"),
+       url("../fonts/yekanBakh/YekanBakh-ExtraBlack.woff") format("woff");
+  font-weight: 950;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* نام‌های قدیمی برای سازگاری کامل با کامپوننت‌های موجود پنل */
 @font-face {
   font-family: "yekanbakhlight";
-  src: url(../fonts/yekanBakh/light.ttf);
-}
-@font-face {
-  font-family: "yekanbakhbold";
-  src: url(../fonts/yekanBakh/bold.ttf);
+  src: url("../fonts/yekanBakh/YekanBakh-Light.woff2") format("woff2"),
+       url("../fonts/yekanBakh/YekanBakh-Light.woff") format("woff");
+  font-display: swap;
 }
 @font-face {
   font-family: "yekanbakhregular";
-  src: url(../fonts/yekanBakh/regular.ttf);
+  src: url("../fonts/yekanBakh/YekanBakh-Regular.woff2") format("woff2"),
+       url("../fonts/yekanBakh/YekanBakh-Regular.woff") format("woff");
+  font-display: swap;
 }
+@font-face {
+  font-family: "yekanbakhbold";
+  src: url("../fonts/yekanBakh/YekanBakh-Bold.woff2") format("woff2"),
+       url("../fonts/yekanBakh/YekanBakh-Bold.woff") format("woff");
+  font-display: swap;
+}
+
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
+  --bs-body-font-family: "YekanBakh", system-ui, -apple-system, sans-serif;
+  --bs-font-sans-serif: "YekanBakh", system-ui, -apple-system, sans-serif;
+  --toastify-font-family: "YekanBakh", sans-serif;
+  --theme-color: #1c1395;
+  --theme-second: #f38e1c;
+
+  font-family: "YekanBakh", system-ui, -apple-system, sans-serif;
+  line-height: 1.6;
   font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-* {
-  --theme-color: #1c1395;
-  --theme-second: #f38e1c;
+
+html,
+body,
+#app,
+.modal,
+.offcanvas,
+.dropdown-menu,
+.popover,
+.tooltip,
+.Toastify__toast,
+.apexcharts-canvas,
+.apexcharts-text,
+.multiselect,
+.vue-treeselect,
+.vpd-wrapper {
+  font-family: "YekanBakh", system-ui, -apple-system, sans-serif !important;
 }
-label,
-input,
-span {
-  font-family: "yekanbakhbold";
+
+body *:not(.bi):not([class^="bi-"]):not([class*=" bi-"]):not(.fa):not(.fas):not(.far):not(.fab) {
+  font-family: "YekanBakh", system-ui, -apple-system, sans-serif;
 }
-h1,
-h2,
-h3,
-h4 {
-  font-family: "yekanbakhlight";
-}
-p,
-th,
-td,
-button,
-a {
-  font-family: "yekanbakhregular";
-}
+
+h1, .h1 { font-weight: 800; }
+h2, .h2 { font-weight: 800; }
+h3, .h3, h4, .h4 { font-weight: 700; }
+h5, .h5, h6, .h6 { font-weight: 700; }
+th, label, .form-label, .fw-bold, strong, b { font-weight: 700; }
+.fw-semibold { font-weight: 600; }
+p, td, input, select, textarea, button, a, span { font-weight: inherit; }
+
+/* === حفظ کامل استایل‌ها و کلاس‌های اختصاصی قبلی پنل ادمین === */
 .nav li a,
 .navItem {
   color: var(--theme-color) !important;
 }
 .nav li a:hover,
 .navItem:hover {
-  color: var(--theme-second) !;
+  color: var(--theme-second) !important;
 }
 
 a {
@@ -66,11 +157,6 @@ a:hover {
   color: #535bf2;
 }
 
-h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
-}
-
 button {
   border-radius: 8px;
   border: 1px solid transparent;
@@ -78,7 +164,6 @@ button {
   font-size: 1em;
   font-weight: 500;
   font-family: inherit;
-  background-color: #1a1a1a;
   cursor: pointer;
   transition: border-color 0.25s;
 }
@@ -99,20 +184,8 @@ input.vue-treeselect__input {
 input.multiselect__input {
   color: black;
 }
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
-}
-/* extra bootstrap class */
 
+/* extra bootstrap class */
 .mr-auto {
   margin-right: auto;
 }

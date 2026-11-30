@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <Teleport to="body">
     <div
       v-if="modelValue"
@@ -23,12 +23,12 @@
                 class="w-100 h-100 object-fit-cover"
                 @error="imgBroken = true"
               />
-              <span v-else>{{ getInitials(student?.full_name) }}</span>
+              <span v-else>{{ getInitials(student?.full_name || report?.student?.full_name) }}</span>
             </div>
             <div class="min-w-0">
               <div class="d-flex flex-wrap align-items-center gap-2">
                 <h5 class="mb-0 fw-bold text-dark text-truncate">
-                  {{ student?.full_name || "پرونده ۳۶۰ درجه دانشجو" }}
+                  {{ student?.full_name || report?.student?.full_name || "پرونده ۳۶۰ درجه دانشجو" }}
                 </h5>
                 <span
                   v-if="student?.risk_label"
@@ -39,12 +39,12 @@
                 </span>
               </div>
               <div class="text-muted small mt-1 d-flex flex-wrap align-items-center gap-2">
-                <span class="s360-ltr" dir="ltr"><i class="bi bi-phone me-1"></i>{{ student?.mobile || "-" }}</span>
+                <span class="s360-ltr" dir="ltr"><i class="bi bi-phone me-1"></i>{{ student?.mobile || report?.student?.mobile || "-" }}</span>
                 <span>•</span>
                 <span>
                   امتیاز سلامت رشد:
-                  <strong class="s360-num" :class="growthTextClass(student?.growth_score || 0)">
-                    {{ student?.growth_score || 0 }} از ۱۰۰
+                  <strong class="s360-num" :class="growthTextClass(report?.student?.avg_growth_score ?? student?.growth_score ?? 0)">
+                    {{ report?.student?.avg_growth_score ?? student?.growth_score ?? 0 }} از ۱۰۰
                   </strong>
                 </span>
               </div>
@@ -65,7 +65,7 @@
         <div class="s360-body p-3 p-md-4 bg-light">
           <div v-if="loading" class="text-center py-5 my-3">
             <div class="spinner-border text-primary" style="width: 2.3rem; height: 2.3rem;"></div>
-            <p class="text-muted mt-3 mb-0 small">در حال بارگذاری پرونده ۳۶۰ درجه و سوابق فعالیت دانشجو...</p>
+            <p class="text-muted mt-3 mb-0 small">در حال بارگذاری پرونده ۳۶۰ درجه و تحلیل رفتار دانشجو...</p>
           </div>
 
           <div v-else-if="report">
@@ -73,7 +73,7 @@
             <div class="row g-3 mb-4">
               <div class="col-6 col-md-3">
                 <div class="bg-white rounded-4 p-3 border shadow-xs h-100">
-                  <div class="text-muted small mb-1">برنامه‌های ثبت‌نامی</div>
+                  <div class="text-muted small mb-1">دوره‌ها و برنامه‌ها</div>
                   <div class="h4 fw-bold mb-0 text-dark s360-num">
                     {{ (report.courses || []).length }} <small class="fs-6 fw-normal text-muted">برنامه</small>
                   </div>
@@ -81,19 +81,24 @@
               </div>
               <div class="col-6 col-md-3">
                 <div class="bg-white rounded-4 p-3 border shadow-xs h-100">
-                  <div class="text-muted small mb-1">پادکست و نیوپاد</div>
+                  <div class="text-muted small mb-1">نیوپاد و نیوتاک</div>
                   <div class="h4 fw-bold mb-0 text-indigo s360-num">
-                    {{ (report.podcast_activities || []).length || report.student?.podcast_count || 0 }}
-                    <small class="fs-6 fw-normal text-muted">تعامل</small>
+                    {{ mediaAuditList.length }}
+                    <small class="fs-6 fw-normal text-muted">محتوا</small>
+                  </div>
+                  <div v-if="downloadOnlyWarningCount > 0" class="text-danger mt-1 s360-num" style="font-size: 11px;">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ downloadOnlyWarningCount }} مورد فقط دانلود شده
                   </div>
                 </div>
               </div>
               <div class="col-6 col-md-3">
                 <div class="bg-white rounded-4 p-3 border shadow-xs h-100">
-                  <div class="text-muted small mb-1">جلسات مشاوره</div>
-                  <div class="h4 fw-bold mb-0 text-amber s360-num">
-                    {{ (report.consultations || []).length || report.student?.consultations_count || 0 }}
-                    <small class="fs-6 fw-normal text-muted">جلسه</small>
+                  <div class="text-muted small mb-1">تکالیف تجویز دکتر</div>
+                  <div class="h4 fw-bold mb-0 text-success s360-num">
+                    {{ completedTasksCount }} <small class="fs-6 fw-normal text-muted">از {{ prescribedTasksList.length }}</small>
+                  </div>
+                  <div class="text-muted mt-1 s360-num" style="font-size: 11px;">
+                    مشاوره‌ها: {{ (report.consultations || []).length || report.student?.consultations_count || 0 }} جلسه
                   </div>
                 </div>
               </div>
@@ -129,7 +134,7 @@
                 style="background-color: #1c1395;"
                 @click="activeTab = 'coaching'"
               >
-                ثبت اقدام کوچ
+                تجویز تکلیف / اقدام کوچ
               </button>
             </div>
 
@@ -173,7 +178,6 @@
                     </div>
 
                     <div class="d-flex flex-wrap gap-3 small text-muted">
-                      <!-- درصد پیشرفت فقط برای دوره ضبط‌شده نمایش داده می‌شود -->
                       <template v-if="isRecordedCourse(course.program_type)">
                         <span>
                           پیشرفت مشاهده دوره:
@@ -196,7 +200,7 @@
                           <strong class="text-dark">{{ course.program_type_label || typeLabelFallback(course.program_type) }}</strong>
                         </span>
                         <span>•</span>
-                        <span class="text-success fw-semibold">ثبت‌نام فعال (بدون درصد پیشرفت ویدئویی)</span>
+                        <span class="text-success fw-semibold">ثبت‌نام فعال</span>
                       </template>
                     </div>
                   </div>
@@ -209,7 +213,6 @@
                   </div>
                 </div>
 
-                <!-- نمودارها فقط برای دوره ضبط‌شده -->
                 <div v-if="isRecordedCourse(course.program_type)" class="row g-3 mb-3">
                   <div class="col-lg-7">
                     <div class="border rounded-3 p-3 h-100">
@@ -241,7 +244,6 @@
                   </div>
                 </div>
 
-                <!-- جدول جلسات فقط برای دوره ضبط‌شده -->
                 <div v-if="isRecordedCourse(course.program_type)">
                   <div class="small fw-bold text-dark mb-2">وضعیت جلسات و ویس‌ها / ویدئوهای دیده‌شده</div>
                   <div v-if="!course.episodes_breakdown || course.episodes_breakdown.length === 0" class="text-muted small bg-light rounded-3 p-3 text-center">
@@ -311,6 +313,9 @@
                       <span v-if="ev.product_title" class="badge bg-white text-dark border">
                         {{ ev.product_title }}
                       </span>
+                      <span v-if="ev.meta?.progress_percentage !== undefined && ev.meta?.progress_percentage > 0" class="badge bg-primary bg-opacity-10 text-primary s360-num">
+                        پیشرفت: {{ ev.meta.progress_percentage }}%
+                      </span>
                       <span v-if="ev.meta?.score !== null && ev.meta?.score !== undefined" class="badge bg-dark s360-num">
                         نمره: {{ ev.meta.score }} / 100
                       </span>
@@ -323,50 +328,148 @@
               </div>
             </div>
 
-            <!-- تب ۳: پادکست‌های نیوپاد و مشاوره‌ها -->
-            <div v-if="activeTab === 'media'" class="row g-4">
-              <div class="col-lg-6">
-                <div class="bg-white rounded-4 p-4 border shadow-xs h-100">
-                  <h6 class="fw-bold mb-3 text-dark d-flex align-items-center gap-2">
-                    <i class="bi bi-headphones text-indigo"></i>
-                    <span>پادکست‌های نیوپاد شنیده‌شده / دانلودشده</span>
-                  </h6>
-                  <div v-if="!report.podcast_activities || report.podcast_activities.length === 0" class="text-center text-muted py-4 bg-light rounded-3 small">
-                    هنوز تعاملی با پادکست‌های نیوپاد ثبت نشده است.
+            <!-- تب ۳: راستی‌آزمایی نیوپاد، نیوتاک و مشاوره‌ها -->
+            <div v-if="activeTab === 'media'">
+              <div class="bg-white rounded-4 p-4 border shadow-xs mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                  <div>
+                    <h6 class="fw-bold mb-1 text-dark d-flex align-items-center gap-2">
+                      <i class="bi bi-shield-check text-indigo"></i>
+                      <span>راستی‌آزمایی مصرف نیوپاد و نیوتاک (دانلود در برابر گوش دادن / تماشای واقعی)</span>
+                    </h6>
+                    <p class="text-muted small mb-0">
+                      مقایسه دقیق میزان دانلود با درصد پخش واقعی، مدت زمان صرف‌شده و دفعات تکرار مجدد توسط دانشجو
+                    </p>
                   </div>
-                  <div v-else class="d-flex flex-column gap-2">
-                    <div
-                      v-for="pod in report.podcast_activities"
-                      :key="pod.id"
-                      class="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-start gap-2"
+
+                  <!-- فیلتر سریع نوع رسانه -->
+                  <div class="d-flex flex-wrap gap-1 bg-light p-1 rounded-pill border">
+                    <button
+                      v-for="f in mediaFilters"
+                      :key="f.id"
+                      type="button"
+                      class="btn btn-sm rounded-pill px-3 py-1 border-0 s360-num"
+                      :class="mediaFilter === f.id ? 'bg-indigo text-white fw-bold' : 'text-muted'"
+                      style="font-size: 12px;"
+                      @click="mediaFilter = f.id"
                     >
-                      <div class="min-w-0">
-                        <div class="fw-semibold small text-dark">{{ pod.description }}</div>
-                        <div class="text-muted s360-num mt-1" style="font-size: 11px;">
-                          {{ formatPersianDateTime(pod.created_at) }}
+                      {{ f.label }} ({{ f.count }})
+                    </button>
+                  </div>
+                </div>
+
+                <div v-if="filteredMediaAudit.length === 0" class="text-center text-muted py-5 bg-light rounded-4 small">
+                  هنوز تعاملی در این دسته‌بندی برای نیوپاد یا نیوتاک ثبت نشده است.
+                </div>
+
+                <div v-else class="row g-3">
+                  <div
+                    v-for="item in filteredMediaAudit"
+                    :key="item.key"
+                    class="col-md-6"
+                  >
+                    <div
+                      class="rounded-4 p-3 border h-100 d-flex flex-column justify-content-between transition-all"
+                      :class="mediaCardBorderClass(item.verdict_code)"
+                    >
+                      <div>
+                        <div class="d-flex align-items-start gap-2 mb-2">
+                          <span
+                            class="rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0 mt-0.5"
+                            style="width: 36px; height: 36px;"
+                            :class="item.media_type === 'newtalk' ? 'bg-warning bg-opacity-25 text-dark' : 'bg-indigo-soft text-indigo'"
+                          >
+                            <i :class="item.media_type === 'newtalk' ? 'bi bi-camera-video-fill' : 'bi bi-headphones'"></i>
+                          </span>
+                          <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-1">
+                              <span
+                                class="badge rounded-pill"
+                                :class="item.media_type === 'newtalk' ? 'bg-warning text-dark' : 'bg-indigo-soft text-indigo'"
+                                style="font-size: 10px;"
+                              >
+                                {{ item.media_type_label }}
+                              </span>
+                              <span
+                                class="badge rounded-pill px-2 py-1 text-wrap text-end lh-sm"
+                                :class="verdictBadgeClass(item.verdict_code)"
+                                style="font-size: 10.5px; max-width: 100%;"
+                              >
+                                {{ item.verdict_label }}
+                              </span>
+                            </div>
+                            <div class="fw-bold small text-dark text-break" :title="item.title">
+                              {{ item.title }}
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- نوار پیشرفت واقعی پخش -->
+                        <div class="my-3">
+                          <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 11px;">
+                            <span class="text-muted">میزان واقعی گوش دادن / تماشا:</span>
+                            <strong class="s360-num" :class="item.max_progress >= 85 ? 'text-success' : 'text-dark'">
+                              {{ item.max_progress }}%
+                              <span v-if="item.watched_minutes > 0" class="text-muted fw-normal">
+                                ({{ item.watched_minutes }} دقیقه<template v-if="item.duration_minutes > 0"> از {{ item.duration_minutes }} دقیقه</template>)
+                              </span>
+                            </strong>
+                          </div>
+                          <div class="progress rounded-pill bg-white border" style="height: 8px;">
+                            <div
+                              class="progress-bar rounded-pill"
+                              role="progressbar"
+                              :class="progressBarClass(item.verdict_code)"
+                              :style="{ width: `${Math.max(item.max_progress, item.play_count > 0 ? 5 : 0)}%` }"
+                            ></div>
+                          </div>
                         </div>
                       </div>
-                      <span class="badge bg-primary bg-opacity-10 text-primary flex-shrink-0">نیوپاد</span>
+
+                      <!-- فوتر شاخص‌های دانلود و تکرار -->
+                      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top small">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                          <span
+                            class="badge border s360-num"
+                            :class="item.download_count > 0 ? 'bg-info bg-opacity-10 text-dark border-info' : 'bg-white text-muted'"
+                          >
+                            <i class="bi bi-cloud-arrow-down me-1"></i>
+                            {{ item.download_count > 0 ? `دانلود شده (${item.download_count} بار)` : 'دانلود نشده' }}
+                          </span>
+
+                          <span
+                            v-if="item.replay_count > 0"
+                            class="badge bg-warning text-dark s360-num"
+                          >
+                            <i class="bi bi-arrow-repeat me-1"></i>{{ item.replay_count }}× بازبینی/تکرار
+                          </span>
+                        </div>
+
+                        <span class="text-muted s360-num" style="font-size: 11px;">
+                          {{ formatPersianDateTime(item.last_activity_at) }}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div class="col-lg-6">
-                <div class="bg-white rounded-4 p-4 border shadow-xs h-100">
-                  <h6 class="fw-bold mb-3 text-dark d-flex align-items-center gap-2">
-                    <i class="bi bi-calendar2-check text-amber"></i>
-                    <span>تاریخچه جلسات مشاوره و کوچینگ</span>
-                  </h6>
-                  <div v-if="!report.consultations || report.consultations.length === 0" class="text-center text-muted py-4 bg-light rounded-3 small">
-                    هنوز رزرو مشاوره‌ای برای این کاربر ثبت نشده است.
-                  </div>
-                  <div v-else class="d-flex flex-column gap-2">
-                    <div
-                      v-for="cons in report.consultations"
-                      :key="cons.id"
-                      class="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-start gap-2"
-                    >
+              <!-- تاریخچه مشاوره‌ها -->
+              <div class="bg-white rounded-4 p-4 border shadow-xs">
+                <h6 class="fw-bold mb-3 text-dark d-flex align-items-center gap-2">
+                  <i class="bi bi-calendar2-check text-amber"></i>
+                  <span>تاریخچه جلسات مشاوره و کوچینگ</span>
+                </h6>
+                <div v-if="!report.consultations || report.consultations.length === 0" class="text-center text-muted py-4 bg-light rounded-3 small">
+                  هنوز رزرو مشاوره‌ای برای این کاربر ثبت نشده است.
+                </div>
+                <div v-else class="row g-2">
+                  <div
+                    v-for="cons in report.consultations"
+                    :key="cons.id"
+                    class="col-md-6"
+                  >
+                    <div class="p-3 rounded-3 border bg-light d-flex justify-content-between align-items-start gap-2 h-100">
                       <div class="min-w-0">
                         <div class="fw-semibold small text-dark">{{ cons.topic }}</div>
                         <div class="text-muted s360-num mt-1" style="font-size: 11px;">
@@ -380,71 +483,144 @@
               </div>
             </div>
 
-            <!-- تب ۴: ثبت اقدام کوچینگ -->
-            <div v-if="activeTab === 'coaching'" class="bg-white rounded-4 p-4 border shadow-xs">
-              <h6 class="fw-bold mb-3 text-dark">ثبت یادداشت کوچینگ، برنامه اقدام یا حضور در بوت‌کمپ / وبینار</h6>
+            <!-- تب ۴: تجویز تکلیف دکتر و ثبت اقدام کوچینگ -->
+            <div v-if="activeTab === 'coaching'">
+              <!-- لیست تکالیف تجویزشده توسط دکتر با بررسی خودکار -->
+              <div class="bg-white rounded-4 p-4 border shadow-xs mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h6 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
+                    <i class="bi bi-clipboard2-check text-success"></i>
+                    <span>تکالیف و تجویزهای دکتر (پایش خودکار انجام شدن)</span>
+                  </h6>
+                  <span class="badge bg-light text-dark border s360-num">
+                    {{ completedTasksCount }} از {{ prescribedTasksList.length }} انجام‌شده
+                  </span>
+                </div>
 
-              <div v-if="!report.courses || report.courses.length === 0" class="alert alert-warning small">
-                برای ثبت اقدام کوچینگ، دانشجو باید حداقل در یک برنامه آموزشی ثبت‌نام شده باشد.
+                <div v-if="prescribedTasksList.length === 0" class="text-center text-muted py-4 bg-light rounded-3 small">
+                  هنوز تکلیف یا تجویز مستقیمی برای این دانشجو ثبت نشده است. از فرم پایین می‌توانید نیوپاد، نیوتاک یا دوره مورد نظر را تجویز کنید.
+                </div>
+
+                <div v-else class="d-flex flex-column gap-2">
+                  <div
+                    v-for="task in prescribedTasksList"
+                    :key="task.id"
+                    class="p-3 rounded-3 border d-flex flex-wrap justify-content-between align-items-center gap-2"
+                    :class="task.is_completed ? 'bg-success bg-opacity-10 border-success' : 'bg-light'"
+                  >
+                    <div class="d-flex align-items-start gap-2 min-w-0">
+                      <i
+                        class="fs-5 mt-0.5"
+                        :class="task.is_completed ? 'bi bi-check-circle-fill text-success' : 'bi bi-hourglass-split text-warning'"
+                      ></i>
+                      <div class="min-w-0">
+                        <div class="fw-bold small text-dark">{{ task.description }}</div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-1" style="font-size: 11px;">
+                          <span class="text-muted s360-num">{{ formatPersianDateTime(task.created_at) }}</span>
+                          <span v-if="task.progress_evidence" class="badge bg-white text-dark border s360-num">
+                            گزارش سیستم: {{ task.progress_evidence }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <span
+                      class="badge rounded-pill px-3 py-1"
+                      :class="task.is_completed ? 'bg-success' : 'bg-warning text-dark'"
+                    >
+                      {{ task.is_completed ? 'انجام‌شده (تأیید سیستمی)' : 'در انتظار انجام دانشجو' }}
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              <form v-else @submit.prevent="submitCoaching" class="row g-3">
-                <div class="col-md-4">
-                  <label class="form-label small fw-bold">انتخاب برنامه آموزشی</label>
-                  <select v-model="coachForm.product_id" class="form-select form-select-sm" required>
-                    <option v-for="c in report.courses" :key="c.product_id" :value="c.product_id">
-                      {{ c.product_title }} ({{ c.program_type_label || typeLabelFallback(c.program_type) }})
-                    </option>
-                  </select>
-                </div>
+              <!-- فرم ثبت اقدام جدید یا تجویز تکلیف -->
+              <div class="bg-white rounded-4 p-4 border shadow-xs">
+                <h6 class="fw-bold mb-3 text-dark">ثبت تجویز جدید، یادداشت کوچینگ یا حضور در جلسه</h6>
 
-                <div class="col-md-5">
-                  <label class="form-label small fw-bold">نوع اقدام کوچینگ</label>
-                  <select v-model="coachForm.action_type" class="form-select form-select-sm" required>
-                    <option value="coach_note">یادداشت کوچینگ و پیگیری تلفنی</option>
-                    <option value="action_plan_assigned">تعیین برنامه اقدام رشد (Action Plan)</option>
-                    <option value="attended_bootcamp">ثبت حضور در بوت‌کمپ حضوری</option>
-                    <option value="attended_online_session">ثبت حضور در وبینار / جلسه آنلاین</option>
-                    <option value="bootcamp_evaluation">ثبت نمره ارزیابی عملی منتور</option>
-                  </select>
-                </div>
+                <form @submit.prevent="submitCoaching" class="row g-3">
+                  <div class="col-md-4">
+                    <label class="form-label small fw-bold">نوع اقدام / تجویز</label>
+                    <select v-model="coachForm.action_type" class="form-select form-select-sm" required>
+                      <option value="prescribed_task">تجویز تکلیف (نیوپاد / نیوتاک / دوره با پایش خودکار)</option>
+                      <option value="coach_note">یادداشت کوچینگ و پیگیری تلفنی</option>
+                      <option value="action_plan_assigned">تعیین برنامه اقدام رشد (Action Plan)</option>
+                      <option value="attended_bootcamp">ثبت حضور در بوت‌کمپ حضوری</option>
+                      <option value="attended_online_session">ثبت حضور در وبینار / جلسه آنلاین</option>
+                      <option value="bootcamp_evaluation">ثبت نمره ارزیابی عملی منتور</option>
+                    </select>
+                  </div>
 
-                <div class="col-md-3">
-                  <label class="form-label small fw-bold">نمره ارزیابی (اختیاری ۰ تا ۱۰۰)</label>
-                  <input
-                    v-model="coachForm.score"
-                    type="number"
-                    min="0"
-                    max="100"
-                    class="form-control form-control-sm"
-                    placeholder="مثلاً 85"
-                  />
-                </div>
+                  <template v-if="coachForm.action_type === 'prescribed_task'">
+                    <div class="col-md-3">
+                      <label class="form-label small fw-bold">نوع محتوای تجویزی</label>
+                      <select v-model="coachForm.target_type" class="form-select form-select-sm">
+                        <option value="newpad">پادکست نیوپاد</option>
+                        <option value="newtalk">گفتمان نیوتاک</option>
+                        <option value="course">دوره آموزشی</option>
+                        <option value="webinar">وبینار / رویداد</option>
+                      </select>
+                    </div>
+                    <div class="col-md-5">
+                      <label class="form-label small fw-bold">نام دقیق نیوپاد / نیوتاک / دوره (برای تطبیق خودکار)</label>
+                      <input
+                        v-model="coachForm.target_title"
+                        type="text"
+                        class="form-control form-control-sm"
+                        placeholder="مثلاً: بوفالو یا کرکس"
+                        required
+                      />
+                    </div>
+                  </template>
 
-                <div class="col-12">
-                  <label class="form-label small fw-bold">شرح یادداشت یا برنامه اقدام</label>
-                  <textarea
-                    v-model="coachForm.note"
-                    rows="3"
-                    class="form-control form-control-sm"
-                    placeholder="جزئیات تماس پیگیری، تمرین محول‌شده به دانشجو یا وضعیت حضور در جلسه..."
-                    required
-                  ></textarea>
-                </div>
+                  <template v-else>
+                    <div class="col-md-5">
+                      <label class="form-label small fw-bold">انتخاب برنامه آموزشی</label>
+                      <select v-model="coachForm.product_id" class="form-select form-select-sm" required>
+                        <option v-for="c in report.courses" :key="c.product_id" :value="c.product_id">
+                          {{ c.product_title }} ({{ c.program_type_label || typeLabelFallback(c.program_type) }})
+                        </option>
+                      </select>
+                    </div>
 
-                <div class="col-12 d-flex justify-content-end">
-                  <button
-                    type="submit"
-                    class="btn btn-sm rounded-pill px-4 text-white s360-pressable"
-                    style="background-color: #1c1395;"
-                    :disabled="submitting"
-                  >
-                    <span v-if="submitting" class="spinner-border spinner-border-sm me-1"></span>
-                    <i v-else class="bi bi-check2-circle me-1"></i>
-                    ثبت در پرونده دانشجو
-                  </button>
-                </div>
-              </form>
+                    <div class="col-md-3">
+                      <label class="form-label small fw-bold">نمره ارزیابی (اختیاری ۰ تا ۱۰۰)</label>
+                      <input
+                        v-model="coachForm.score"
+                        type="number"
+                        min="0"
+                        max="100"
+                        class="form-control form-control-sm"
+                        placeholder="مثلاً 85"
+                      />
+                    </div>
+                  </template>
+
+                  <div class="col-12">
+                    <label class="form-label small fw-bold">دستورالعمل دکتر / شرح یادداشت</label>
+                    <textarea
+                      v-model="coachForm.note"
+                      rows="3"
+                      class="form-control form-control-sm"
+                      placeholder="مثلاً: حتماً پادکست نیوپاد بوفالو را تا انتها گوش بده و نکات کلیدی را یادداشت کن..."
+                      required
+                    ></textarea>
+                  </div>
+
+                  <div class="col-12 d-flex justify-content-end">
+                    <button
+                      type="submit"
+                      class="btn btn-sm rounded-pill px-4 text-white s360-pressable"
+                      style="background-color: #1c1395;"
+                      :disabled="submitting"
+                    >
+                      <span v-if="submitting" class="spinner-border spinner-border-sm me-1"></span>
+                      <i v-else class="bi bi-check2-circle me-1"></i>
+                      ثبت در پرونده دانشجو
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
           </div>
         </div>
@@ -471,12 +647,15 @@ const props = defineProps({
 const emit = defineEmits(["update:modelValue", "refresh-student"]);
 
 const activeTab = ref("courses");
+const mediaFilter = ref("all");
 const submitting = ref(false);
 const imgBroken = ref(false);
 
 const coachForm = reactive({
   product_id: "",
-  action_type: "coach_note",
+  action_type: "prescribed_task",
+  target_type: "newpad",
+  target_title: "",
   score: "",
   note: "",
 });
@@ -500,11 +679,13 @@ onBeforeUnmount(() => {
 });
 
 const avatarSrc = computed(() => {
-  const st = props.student;
-  if (!st) return "";
+  const st = props.student || {};
+  const repSt = props.report?.student || {};
   const raw =
-    st.avatar ||
+    repSt.avatar_url ||
     st.avatar_url ||
+    repSt.avatar ||
+    st.avatar ||
     st.profile_image ||
     st.profile_photo ||
     st.image ||
@@ -520,7 +701,7 @@ const avatarSrc = computed(() => {
 });
 
 watch(
-  () => props.student,
+  () => [props.student, props.report],
   () => {
     imgBroken.value = false;
   }
@@ -541,8 +722,66 @@ watch(
   (open) => {
     if (open) {
       activeTab.value = "courses";
+      mediaFilter.value = "all";
     }
   }
+);
+
+const mediaAuditList = computed(() => {
+  if (Array.isArray(props.report?.media_audit) && props.report.media_audit.length > 0) {
+    return props.report.media_audit;
+  }
+  return (props.report?.podcast_activities || []).map((p) => ({
+    key: `legacy-${p.id}`,
+    media_type: "newpad",
+    media_type_label: "نیوپاد",
+    title: p.description,
+    play_count: p.action_type?.includes("played") ? 1 : 0,
+    replay_count: 0,
+    download_count: p.action_type?.includes("downloaded") ? 1 : 0,
+    max_progress: 0,
+    watched_minutes: 0,
+    duration_minutes: 0,
+    verdict_code: p.action_type?.includes("downloaded") ? "downloaded_only" : "in_progress",
+    verdict_label: p.action_type?.includes("downloaded") ? "دانلود شده" : "پخش شده",
+    last_activity_at: p.created_at,
+  }));
+});
+
+const downloadOnlyWarningCount = computed(
+  () => mediaAuditList.value.filter((i) => i.verdict_code === "downloaded_only").length
+);
+
+const mediaFilters = computed(() => [
+  { id: "all", label: "همه", count: mediaAuditList.value.length },
+  {
+    id: "newpad",
+    label: "نیوپاد",
+    count: mediaAuditList.value.filter((i) => i.media_type === "newpad").length,
+  },
+  {
+    id: "newtalk",
+    label: "نیوتاک",
+    count: mediaAuditList.value.filter((i) => i.media_type === "newtalk").length,
+  },
+  {
+    id: "downloaded_only",
+    label: "فقط دانلود (هشدار)",
+    count: downloadOnlyWarningCount.value,
+  },
+]);
+
+const filteredMediaAudit = computed(() => {
+  if (mediaFilter.value === "all") return mediaAuditList.value;
+  if (mediaFilter.value === "downloaded_only") {
+    return mediaAuditList.value.filter((i) => i.verdict_code === "downloaded_only");
+  }
+  return mediaAuditList.value.filter((i) => i.media_type === mediaFilter.value);
+});
+
+const prescribedTasksList = computed(() => props.report?.prescribed_tasks || []);
+const completedTasksCount = computed(
+  () => prescribedTasksList.value.filter((t) => t.is_completed).length
 );
 
 const isRecordedCourse = (type) => {
@@ -568,46 +807,54 @@ const tabs = computed(() => [
     badge: props.report?.courses?.length ?? 0,
   },
   {
+    id: "media",
+    label: "پایش نیوپاد و نیوتاک",
+    icon: "bi bi-headphones",
+    badge: mediaAuditList.value.length,
+  },
+  {
     id: "timeline",
     label: "تایم‌لاین و ساعت فعالیت",
     icon: "bi bi-clock-history",
     badge: props.report?.unified_timeline?.length ?? 0,
   },
   {
-    id: "media",
-    label: "پادکست‌ها و نیوپاد",
-    icon: "bi bi-headphones",
-    badge: (props.report?.podcast_activities?.length ?? 0) + (props.report?.consultations?.length ?? 0),
-  },
-  {
     id: "coaching",
-    label: "ثبت اقدام کوچینگ",
-    icon: "bi bi-pencil-square",
-    badge: null,
+    label: "تجویز دکتر و کوچینگ",
+    icon: "bi bi-clipboard2-check",
+    badge: prescribedTasksList.value.length,
   },
 ]);
 
 const submitCoaching = async () => {
-  if (!props.student?.user_id || !coachForm.product_id || !coachForm.note.trim()) return;
+  const uid = props.student?.user_id || props.report?.student?.id;
+  if (!uid || !coachForm.note.trim()) return;
+  if (coachForm.action_type !== "prescribed_task" && !coachForm.product_id) return;
+
   submitting.value = true;
   try {
-    const { data } = await axios.post(
-      `/learning/students/${props.student.user_id}/coaching-action`,
-      {
-        product_id: Number(coachForm.product_id),
-        action_type: coachForm.action_type,
-        note: coachForm.note.trim(),
-        score: coachForm.score !== "" ? Number(coachForm.score) : null,
-      }
-    );
+    const payload = {
+      product_id: coachForm.product_id ? Number(coachForm.product_id) : null,
+      action_type: coachForm.action_type,
+      note: coachForm.note.trim(),
+      score: coachForm.score !== "" ? Number(coachForm.score) : null,
+      target_type: coachForm.action_type === "prescribed_task" ? coachForm.target_type : null,
+      target_title: coachForm.action_type === "prescribed_task" ? coachForm.target_title.trim() : null,
+    };
+    const { data } = await axios.post(`/learning/students/${uid}/coaching-action`, payload);
     if (data?.success) {
-      toast.success("اقدام کوچینگ در پرونده دانشجو ثبت شد.");
+      toast.success(
+        coachForm.action_type === "prescribed_task"
+          ? "تکلیف دکتر با پایش خودکار ثبت شد."
+          : "اقدام کوچینگ در پرونده دانشجو ثبت شد."
+      );
       coachForm.note = "";
+      coachForm.target_title = "";
       coachForm.score = "";
       emit("refresh-student", props.student);
     }
   } catch {
-    toast.error("خطا در ثبت اقدام کوچینگ.");
+    toast.error("خطا در ثبت اطلاعات در پرونده دانشجو.");
   } finally {
     submitting.value = false;
   }
@@ -616,6 +863,43 @@ const submitCoaching = async () => {
 const getInitials = (name) => {
   const parts = String(name || "د").trim().split(" ");
   return parts[0]?.[0] || "د";
+};
+
+const mediaCardBorderClass = (code) => {
+  switch (code) {
+    case "completed":
+      return "bg-success bg-opacity-10 border-success";
+    case "downloaded_only":
+      return "bg-danger bg-opacity-10 border-danger";
+    case "in_progress":
+      return "bg-light border-primary";
+    default:
+      return "bg-light";
+  }
+};
+
+const verdictBadgeClass = (code) => {
+  switch (code) {
+    case "completed":
+      return "bg-success text-white";
+    case "downloaded_only":
+      return "bg-danger text-white";
+    case "in_progress":
+      return "bg-primary text-white";
+    default:
+      return "bg-secondary text-white";
+  }
+};
+
+const progressBarClass = (code) => {
+  switch (code) {
+    case "completed":
+      return "bg-success";
+    case "downloaded_only":
+      return "bg-danger";
+    default:
+      return "bg-indigo";
+  }
 };
 
 const buildProgressChartSeries = (course) => [
@@ -666,17 +950,20 @@ const buildPulseChartOptions = (course) => ({
 });
 
 const timelineIconClass = (type) => {
+  if (type.includes("newtalk")) return "bi bi-camera-video-fill";
   if (type.includes("podcast") || type.includes("newpad")) return "bi bi-headphones";
   if (type.includes("consultation")) return "bi bi-calendar-check";
   if (type.includes("completed")) return "bi bi-check-lg";
+  if (type.includes("prescribed")) return "bi bi-clipboard2-check";
   if (type.includes("coach") || type.includes("action_plan") || type.includes("attended")) return "bi bi-person-check";
   return "bi bi-play-fill";
 };
 
 const timelineDotClass = (type) => {
+  if (type.includes("newtalk")) return "dot-amber";
   if (type.includes("podcast") || type.includes("newpad")) return "dot-indigo";
   if (type.includes("consultation")) return "dot-amber";
-  if (type.includes("completed") || type.includes("coach")) return "dot-green";
+  if (type.includes("completed") || type.includes("coach") || type.includes("prescribed")) return "dot-green";
   return "dot-gray";
 };
 
@@ -722,6 +1009,7 @@ const formatPersianDateTime = (iso) => {
 
 <style scoped>
 .text-indigo { color: #1c1395; }
+.bg-indigo { background-color: #1c1395 !important; }
 .text-amber { color: #f38e1c; }
 .bg-indigo-soft { background-color: rgba(28, 19, 149, 0.09); }
 .shadow-xs { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04); }

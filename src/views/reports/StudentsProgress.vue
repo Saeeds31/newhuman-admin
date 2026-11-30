@@ -627,13 +627,13 @@ const mergeLocalEventsIntoStudents = (list, localEvents) => {
       const sample = evs[0];
       cloned.unshift({
         user_id: uid,
-        full_name: sample.full_name || "کاربر تست لوکال",
+        full_name: sample.full_name || "کاربر فعال رسانه",
         mobile: sample.mobile || "",
         avatar: sample.avatar || null,
         programs: [],
         growth_score: Math.min(100, 35 + evs.length * 10),
-        risk_level: "healthy",
-        risk_label: "فعال (تست لوکال)",
+        risk_level: "low",
+        risk_label: "فعال در رسانه (بدون دوره)",
         podcast_count: podCount,
         consultations_count: 0,
         coach_notes_count: 0,

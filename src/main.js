@@ -1,5 +1,4 @@
 import { createApp } from "vue";
-import "./assets/css/style.css";
 import App from "./App.vue";
 import "bootstrap/dist/css/bootstrap.css";
 import "bootstrap"; // optional: for JS components like dropdowns, modals
@@ -17,6 +16,7 @@ import "vue3-toastify/dist/index.css";
 import VueFileAgent from "@boindil/vue-file-agent-next";
 import Vue3PersianDatetimePicker from "vue3-persian-datetime-picker";
 import "@boindil/vue-file-agent-next/dist/vue-file-agent-next.css";
+import "./assets/css/style.css";
 // api.ehsanamirian.com
 // 127.0.0.1:8000
 axios.defaults.baseURL = "https://api.ehsanamirian.com/api/v1/admin";
