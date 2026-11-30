@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="container-fluid py-4 px-3 px-md-4" dir="rtl">
     <!-- هدر تمیز و مینیمال صفحه -->
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -489,7 +489,7 @@ const normalizeAdminAvatarUrl = (raw) => {
   if (clean.startsWith("storage_public/")) {
     return `https://api.ehsanamirian.com/${clean}`;
   }
-  return `https://api.ehsanamirian.com/storage_public/${clean}`;
+  return `https://api.ehsanamirian.com/${clean}`;
 };
 
 const readLocalStoreAvatar = (student) => {
