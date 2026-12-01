@@ -1,243 +1,371 @@
 <template>
   <div class="container mt-4" v-if="checkPermission(['shipping_update'])">
-    <h3>ویرایش روش حمل و نقل</h3>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h3>ویرایش روش ارسال</h3>
+      <router-link to="/shop/shipping" class="btn btn-outline-secondary btn-sm">
+        بازگشت به لیست
+      </router-link>
+    </div>
 
-    <form @submit.prevent="updateForm" class="row g-3">
-      <div class="col-md-6">
-        <div class="col-md-12">
-          <label class="form-label">عنوان روش</label>
-          <b-form-input v-model="form.title" type="text" class="form-control" required />
-          <b-form-invalid-feedback v-if="errors.title">{{ errors.title[0] }}</b-form-invalid-feedback>
+    <div v-if="initialLoading" class="card p-5 text-center">
+      <div class="spinner-border text-primary mx-auto" role="status"></div>
+    </div>
+
+    <form v-else @submit.prevent="updateForm" class="card p-4">
+      <div class="row g-3">
+        <!-- عنوان روش ارسال -->
+        <div class="col-md-6">
+          <label class="form-label fw-bold">عنوان روش ارسال <span class="text-danger">*</span></label>
+          <input
+            v-model="form.title"
+            type="text"
+            class="form-control"
+            placeholder="مثلاً: پست پیشتاز، تیپاکس، دکاپست"
+            required
+          />
+          <small v-if="errors.title" class="text-danger">{{ errors.title[0] }}</small>
         </div>
-        <div class="col-md-12 mt-5">
-          <label class="form-label">
-            مبلغ قابل پرداخت
-            <span v-if="form.cost">
-              ({{ Number(form.cost).toLocaleString('fa') }} - تومان)
+
+        <!-- نوع محاسبه هزینه -->
+        <div class="col-md-6">
+          <label class="form-label fw-bold">نوع تعرفه پایه <span class="text-danger">*</span></label>
+          <select v-model="form.pricing_type" class="form-select">
+            <option value="fixed">مبلغ ثابت (افزودن به مبلغ سفارش)</option>
+            <option value="cod">پس‌کرایه (پرداخت هزینه ارسال درب منزل به مامور)</option>
+            <option value="free">رایگان در سراسر کشور</option>
+          </select>
+        </div>
+
+        <!-- هزینه پایه در حالت مبلغ ثابت -->
+        <div class="col-md-6" v-if="form.pricing_type === 'fixed'">
+          <label class="form-label fw-bold">
+            هزینه ارسال پایه (تومان)
+            <span v-if="form.cost" class="text-primary small">
+              ({{ Number(form.cost).toLocaleString('fa-IR') }} تومان)
             </span>
           </label>
-          <b-form-input v-model="form.cost" type="number" min="0" class="form-control" />
-          <b-form-invalid-feedback v-if="errors.cost">{{ errors.cost[0] }}</b-form-invalid-feedback>
+          <input
+            v-model="form.cost"
+            type="number"
+            min="0"
+            class="form-control"
+            placeholder="مثلاً: 65000"
+            required
+          />
+          <small v-if="errors.cost" class="text-danger">{{ errors.cost[0] }}</small>
         </div>
-      </div>
-      <b-col cols="12" md="6">
-        <b-form-group label="تصویر (URL)">
-          <VueFileAgent @update:raw-model-value="imageLoaded" :raw-model-value="oldImage" :maxFiles="1"
-            accept=".pdf,.jpg,.png,.webp" theme="grid" deletable sortable>
-          </VueFileAgent>
-          <b-form-invalid-feedback v-if="errors.icon">{{ errors.icon[0] }}</b-form-invalid-feedback>
-        </b-form-group>
-      </b-col>
-      <div class="col-12">
-        <label class="form-label">توضیحات روش</label>
-        <b-form-textarea v-model="form.description"></b-form-textarea>
-      </div>
-      <div class="col-md-6">
-        <div class="form-check mt-4">
-          <b-form-checkbox id="status" v-model="form.status" :true-value="1" :false-value="0">
-            فعال
-          </b-form-checkbox>
+
+        <!-- حداقل خرید برای ارسال رایگان خودکار -->
+        <div class="col-md-6" v-if="form.pricing_type === 'fixed'">
+          <label class="form-label">
+            حداقل مبلغ سفارش برای ارسال رایگان خودکار (اختیاری - تومان)
+            <span v-if="form.free_shipping_threshold" class="text-success small">
+              ({{ Number(form.free_shipping_threshold).toLocaleString('fa-IR') }} تومان)
+            </span>
+          </label>
+          <input
+            v-model="form.free_shipping_threshold"
+            type="number"
+            min="0"
+            class="form-control"
+            placeholder="در صورت خالی بودن اعمال نمی‌شود"
+          />
         </div>
-      </div>
-      <div id="conditionBox">
-        <div v-for="(item, index) in conditions" :key="index" class="col-12 row align-items-end">
-          <div class="col-md-3">
-            <label class="form-label">نوع شرط</label>
-            <select v-model="item.condition" class="form-select">
-              <option value="">انتخاب کنید</option>
-              <option value="total">جمع کل</option>
-              <option value="province">استان</option>
-              <option value="city">شهر</option>
-              <option value="quantity">تعداد کالا</option>
-              <option value="weight">وزن</option>
-            </select>
-          </div>
 
-          <div class="col-md-3">
-            <label class="form-label">نوع عملیات</label>
-            <select v-model="item.type" :disabled="item.condition == 'province' || item.condition == 'city'"
-              class="form-select">
-              <option value="">انتخاب کنید
-              </option>
-              <option value="==">برابر</option>
-              <option value=">=">بیشتر مساوی</option>
-              <option value="<=">کمتر مساوی</option>
-            </select>
-          </div>
+        <!-- ترتیب نمایش و وضعیت -->
+        <div class="col-md-3">
+          <label class="form-label">ترتیب نمایش</label>
+          <input v-model="form.sort_order" type="number" class="form-control" />
+        </div>
 
-          <div v-if="item.condition == 'province'" class="col-md-3">
-            <label class="form-label">استان مد نظر</label>
-            <select v-model="item.value" class="form-select">
-              <option value="">انتخاب کنید</option>
-              <option v-for="(pro, proindex) in provinces" :key="proindex" :value="pro.id">{{ pro.name }}
-              </option>
-            </select>
+        <div class="col-md-3 d-flex align-items-end">
+          <div class="form-check form-switch mb-2">
+            <input
+              id="is_active"
+              v-model="form.is_active"
+              class="form-check-input"
+              type="checkbox"
+            />
+            <label class="form-check-label fw-bold" for="is_active">
+              {{ form.is_active ? 'فعال' : 'غیرفعال' }}
+            </label>
           </div>
+        </div>
 
-          <div v-else-if="item.condition == 'city'" class="col-md-3">
-            <div class="col-md-12">
-              <label class="form-label">انتخاب شهر</label>
-              <Treeselect :options="options" v-model="item.value" :multiple="false" @search-change="loadCity"
-                placeholder="جستجوی شهر..." :searchable="true" />
+        <!-- توضیحات -->
+        <div class="col-12">
+          <label class="form-label">توضیحات نمایشی برای خریدار</label>
+          <textarea
+            v-model="form.description"
+            rows="2"
+            class="form-control"
+            placeholder="مثلاً: تحویل ۲ تا ۴ روز کاری توسط اداره پست"
+          ></textarea>
+        </div>
+
+        <!-- بخش قوانین خاص استان و شهر -->
+        <div class="col-12 mt-4">
+          <div class="border rounded p-3 bg-light">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <h5 class="mb-1">قوانین ویژه بر اساس استان و شهر (اختیاری)</h5>
+                <small class="text-muted">
+                  مثال: برای استان گلستان ← شهر گرگان، نوع تعرفه را «رایگان» انتخاب کنید تا ارسال در گرگان رایگان شود.
+                </small>
+              </div>
+              <button type="button" class="btn btn-dark btn-sm" @click="addRule">
+                <i class="bi bi-plus-circle me-1"></i>
+                افزودن قانون شهر / استان
+              </button>
+            </div>
+
+            <div v-if="!rules.length" class="text-muted small py-2">
+              هیچ قانون استثنایی تعریف نشده است؛ تعرفه پایه برای همه شهرها اعمال می‌شود.
+            </div>
+
+            <div
+              v-for="(rule, index) in rules"
+              :key="index"
+              class="row g-2 align-items-end border-top pt-3 mt-2"
+            >
+              <div class="col-md-3">
+                <label class="form-label small">استان</label>
+                <select
+                  v-model="rule.province_id"
+                  class="form-select form-select-sm"
+                  @change="onProvinceChange(rule)"
+                >
+                  <option value="">انتخاب استان...</option>
+                  <option v-for="prov in provinces" :key="prov.id" :value="prov.id">
+                    {{ prov.name }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="col-md-3">
+                <label class="form-label small">شهر (خالی = کل استان)</label>
+                <select
+                  v-model="rule.city_id"
+                  class="form-select form-select-sm"
+                  :disabled="!rule.province_id || rule.loadingCities"
+                >
+                  <option value="">همه شهرهای این استان</option>
+                  <option v-for="city in rule.cities" :key="city.id" :value="city.id">
+                    {{ city.name }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="col-md-3">
+                <label class="form-label small">وضعیت / تعرفه این شهر یا استان</label>
+                <select v-model="rule.pricing_type" class="form-select form-select-sm">
+                  <option value="free">رایگان</option>
+                  <option value="fixed">مبلغ ثابت خاص</option>
+                  <option value="cod">پس‌کرایه (پرداخت در محل)</option>
+                  <option value="unavailable">غیرفعال برای این شهر/استان</option>
+                </select>
+              </div>
+
+              <div class="col-md-2" v-if="rule.pricing_type === 'fixed'">
+                <label class="form-label small">مبلغ (تومان)</label>
+                <input
+                  v-model="rule.cost"
+                  type="number"
+                  min="0"
+                  class="form-control form-control-sm"
+                  placeholder="مبلغ"
+                />
+              </div>
+              <div class="col-md-2" v-else></div>
+
+              <div class="col-md-1 text-end">
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm w-100"
+                  title="حذف قانون"
+                  @click="removeRule(index)"
+                >
+                  <i class="bi bi-trash3-fill"></i>
+                </button>
+              </div>
             </div>
           </div>
-
-          <div v-else class="col-md-3">
-            <label class="form-label">
-              مقدار مد
-              نظر
-
-              <span v-if="item.value">
-                ({{ Number(item.value).toLocaleString('fa') }} )
-              </span>
-            </label>
-            <b-form-input v-model="item.value" type="text" class="form-control" required />
-          </div>
-
-          <div class="col-md-3">
-            <button class="btn btn-danger" type="button" @click="removeindex(index)">     <i class="bi bi-trash3-fill"></i>
-              <span>حذف</span></button>
-          </div>
         </div>
-        <button type="button" @click="addRow()" class="mt-4 btn btn-dark">افزودن شرط</button>
-      </div>
-      <div class="col-12">
-        <button type="submit" class="btn btn-primary" :disabled="loading">
-          {{ loading ? 'در حال ثبت ...' : 'ثبت' }}
-        </button>
+
+        <!-- دکمه ذخیره -->
+        <div class="col-12 mt-4">
+          <button type="submit" class="btn btn-primary px-4" :disabled="loading">
+            {{ loading ? 'در حال ذخیره...' : 'ذخیره تغییرات' }}
+          </button>
+        </div>
       </div>
     </form>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, reactive } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import axios from 'axios'
-import { BFormTextarea, BFormInput, BFormCheckbox } from "bootstrap-vue-3"
-import { toast } from 'vue3-toastify'
-import 'vue3-toastify/dist/index.css'
-import { useAdmin } from '@/stores/modules/admin';
-let conditions = ref([]);
-const errors = reactive({})
+import { onMounted, reactive, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import axios from "axios";
+import { toast } from "vue3-toastify";
+import "vue3-toastify/dist/index.css";
+import { useAdmin } from "@/stores/modules/admin";
+
+const route = useRoute();
+const router = useRouter();
 const store = useAdmin();
 const checkPermission = store.checkPermission;
-const route = useRoute()
-const router = useRouter()
-const oldImage = ref([]);
-const form = ref({
-  title: '',
-  description: '',
-  cost: null,
-  icon: null,
-  status: false,
-})
-function imageLoaded(files) {
-  if (files.length) {
-    form.icon = files[0].file
-  } else {
-    form.icon = '';
+
+const initialLoading = ref(true);
+const loading = ref(false);
+const errors = reactive({});
+const provinces = ref([]);
+const citiesCache = reactive({});
+
+const form = reactive({
+  title: "",
+  description: "",
+  pricing_type: "fixed",
+  cost: 0,
+  free_shipping_threshold: "",
+  sort_order: 0,
+  is_active: true,
+});
+
+const rules = ref([]);
+
+const fetchProvinces = async () => {
+  try {
+    const { data } = await axios.get("/provinces");
+    provinces.value = Array.isArray(data?.data) ? data.data : (data?.data?.data || []);
+  } catch (e) {
+    toast.error("خطا در دریافت لیست استان‌ها");
   }
-}
-const loading = ref(false)
-let provinces = ref([])
-function addRow() {
-  let obj = { condition: "", type: "", value: "" };
-  conditions.value.push(obj)
-}
-function removeindex(index) {
-  conditions.value.splice(index, 1)
-}
-function fetchProvince() {
-  axios.get('/provinces').then((res) => {
-    provinces.value = res.data.data
+};
+
+const loadCitiesForProvince = async (provinceId) => {
+  if (!provinceId) return [];
+  if (citiesCache[provinceId]) return citiesCache[provinceId];
+
+  try {
+    const { data } = await axios.get("/cities", {
+      params: { province_id: provinceId, per_page: 500 },
+    });
+    const list = Array.isArray(data?.data?.data)
+      ? data.data.data
+      : Array.isArray(data?.data)
+        ? data.data
+        : [];
+    citiesCache[provinceId] = list;
+    return list;
+  } catch (e) {
+    toast.error("خطا در دریافت شهرهای استان");
+    return [];
+  }
+};
+
+const onProvinceChange = async (rule) => {
+  rule.city_id = "";
+  rule.cities = [];
+  if (!rule.province_id) return;
+  rule.loadingCities = true;
+  rule.cities = await loadCitiesForProvince(rule.province_id);
+  rule.loadingCities = false;
+};
+
+const addRule = () => {
+  rules.value.push({
+    province_id: "",
+    city_id: "",
+    pricing_type: "free",
+    cost: 0,
+    cities: [],
+    loadingCities: false,
   });
-}
+};
 
-let options = ref([]);
-const loadCity = async (searchQuery) => {
-  try {
+const removeRule = (index) => {
+  rules.value.splice(index, 1);
+};
 
-    const { data } = await axios.get('/cities?search=' + searchQuery ?? '')
-    const ops = data.data.data.map(u => ({ id: u.id, label: `${u.name}` }))
-    options.value = ops
-  } catch (e) {
-    console.log(e);
-    toast.error('خطا در جستجوی شهرها')
-  }
-}
 const fetchData = async () => {
+  initialLoading.value = true;
   try {
-    const { data } = await axios.get(`/shipping-methods/${route.params.id}`)
-    if (data.data.icon) {
-      oldImage.value =
-        [{
-          name: data.data.icon.split('/').pop(),
-          size: 0,
-          type: 'image/jpeg',
-          ext: data.data.icon.split('.').pop(),
-          url: `${baseImageAddress}${data.data.icon}`,
-        }];
-    }
-    form.value.status = Number(data.data.status);
-    if (data.data.conditions) {
-      conditions.value = data.data.conditions
-    }
-    delete data.data.priority;
-    delete data.data.conditions;
-    form.value = data.data;
+    const { data } = await axios.get(`/shipping-methods/${route.params.id}`);
+    const item = data?.data || {};
+    form.title = item.title || "";
+    form.description = item.description || "";
+    form.pricing_type = item.pricing_type || "fixed";
+    form.cost = Number(item.cost || 0);
+    form.free_shipping_threshold = item.free_shipping_threshold || "";
+    form.sort_order = Number(item.sort_order || 0);
+    form.is_active = Boolean(item.is_active);
 
-
+    const loadedRules = [];
+    for (const r of item.rules || []) {
+      const provId = r.province_id || r.city?.province_id || "";
+      const cities = provId ? await loadCitiesForProvince(provId) : [];
+      loadedRules.push({
+        province_id: provId,
+        city_id: r.city_id || "",
+        pricing_type: r.pricing_type || "free",
+        cost: Number(r.cost || 0),
+        cities,
+        loadingCities: false,
+      });
+    }
+    rules.value = loadedRules;
   } catch (e) {
-    console.log(e);
-    toast.error('Failed to load shipping data')
+    toast.error("خطا در بارگذاری اطلاعات روش ارسال");
+  } finally {
+    initialLoading.value = false;
   }
-}
-function shippingTypeHandler(shippingCondition) {
-  if (shippingCondition.condition == 'city' || shippingCondition.type == 'province' || !shippingCondition.type) {
-    return "=="
-  } else {
-    return shippingCondition.type
-  }
-}
+};
 
 const updateForm = async () => {
+  Object.keys(errors).forEach((k) => delete errors[k]);
+  loading.value = true;
+
   try {
-    loading.value = true
-    const formData = new FormData()
-    for (const key in form.value) {
-      if (key != 'icon') {
-        formData.append(key, key == 'status' ? Number(form.value[key]) : form.value[key])
-      }
-    }
-    formData.append("_method", "PUT");
-    if (form.value.icon) {
-      formData.append("icon", form.value.icon);
-    }
-    conditions.value.forEach((shipp, index) => {
-      formData.append(`conditions[${index}][condition]`, shipp.condition)
-      formData.append(`conditions[${index}][type]`, shippingTypeHandler(shipp))
-      formData.append(`conditions[${index}][value]`, shipp.value)
-    });
-    await axios.post(`/shipping-methods/${route.params.id}`, formData)
-    toast.success('روش حمل و نقل ویرایش شد')
-  } catch (e) {
-    console.log(e);
+    const validRules = rules.value
+      .filter((r) => r.province_id || r.city_id)
+      .map((r) => ({
+        province_id: r.province_id ? Number(r.province_id) : null,
+        city_id: r.city_id ? Number(r.city_id) : null,
+        pricing_type: r.pricing_type,
+        cost: r.pricing_type === "fixed" ? Number(r.cost || 0) : 0,
+      }));
 
-    toast.error('خطایی در ویرایش روش به وجود آمده است')
+    const payload = {
+      title: form.title,
+      description: form.description || null,
+      pricing_type: form.pricing_type,
+      cost: form.pricing_type === "fixed" ? Number(form.cost || 0) : 0,
+      free_shipping_threshold:
+        form.pricing_type === "fixed" && form.free_shipping_threshold
+          ? Number(form.free_shipping_threshold)
+          : null,
+      sort_order: Number(form.sort_order || 0),
+      is_active: form.is_active ? 1 : 0,
+      rules: validRules,
+      clear_rules: validRules.length ? 0 : 1,
+    };
+
+    await axios.put(`/shipping-methods/${route.params.id}`, payload);
+    toast.success("روش ارسال با موفقیت ویرایش شد");
+    router.push("/shop/shipping");
+  } catch (err) {
+    if (err.response?.status === 422 && err.response?.data?.errors) {
+      Object.assign(errors, err.response.data.errors);
+    }
+    toast.error(err.response?.data?.message || "خطا در ویرایش روش ارسال");
   } finally {
-    loading.value = false
+    loading.value = false;
   }
-}
+};
 
-onMounted(
-  () => {
-    fetchProvince();
-    fetchData()
-  }
-)
+onMounted(async () => {
+  await fetchProvinces();
+  await fetchData();
+});
 </script>
-
-<style scoped>
-/* می‌تونی اینجا استایل دلخواه اضافه کنی */
-</style>

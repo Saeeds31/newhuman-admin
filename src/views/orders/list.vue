@@ -79,8 +79,8 @@
                                 <tr v-for="order in orders.data" :key="order.id">
                                     <td>{{ order.id }}</td>
                                     <td>{{ order.user?.full_name ?? "-" }}</td>
-                                    <td>{{ order.address?.address_line ?? "-" }}</td>
-                                    <td>{{ order.shipping_method?.name ?? "-" }}</td>
+                                    <td style="max-width: 240px; white-space: normal;">{{ order.shipping_address || order.address?.address_line || "-" }}</td>
+                                    <td>{{ order.shipping_method?.name ?? (order.shipping_address || order.postal_code ? "ارسال پستی" : "دیجیتال / آنلاین") }}</td>
                                     <td>{{ order.total }} تومان</td>
                                     <td>
                                         <span class="badge" :class="statusBadge(order.status)">
@@ -123,12 +123,12 @@
                                 <div class="order-info-row">
                                     <i class="bi bi-geo-alt"></i>
                                     <span class="info-label">آدرس:</span>
-                                    <span class="info-value">{{ order.address?.address_line ?? "-" }}</span>
+                                    <span class="info-value">{{ order.shipping_address || order.address?.address_line || "-" }}</span>
                                 </div>
                                 <div class="order-info-row">
                                     <i class="bi bi-truck"></i>
                                     <span class="info-label">روش ارسال:</span>
-                                    <span class="info-value">{{ order.shipping_method?.name ?? "-" }}</span>
+                                    <span class="info-value">{{ order.shipping_method?.name ?? (order.shipping_address || order.postal_code ? "ارسال پستی" : "دیجیتال / آنلاین") }}</span>
                                 </div>
                                 <div class="order-info-row">
                                     <i class="bi bi-cash-stack"></i>
@@ -227,6 +227,7 @@ const statusText = (status) => {
         shipped: "ارسال شده",
         completed: "تکمیل شده",
         canceled: "لغو شده",
+        cancelled: "لغو شده",
         returned: "مرجوعی",
     };
     return map[status] ?? status;
@@ -269,6 +270,7 @@ const paymentMethodText = (method) => {
     const map = {
         online: "پرداخت آنلاین",
         wallet: "کیف پول",
+        hybrid: "ترکیبی (کیف پول + آنلاین)",
         cod: "پرداخت در محل",
     };
     return map[method] ?? method;
