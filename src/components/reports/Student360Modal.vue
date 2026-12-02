@@ -95,7 +95,7 @@
                 <div class="bg-white rounded-4 p-3 border shadow-xs h-100">
                   <div class="text-muted small mb-1">تکالیف تجویز دکتر</div>
                   <div class="h4 fw-bold mb-0 text-success s360-num">
-                    {{ completedTasksCount }} <small class="fs-6 fw-normal text-muted">از {{ prescribedTasksList.length }}</small>
+                    {{ completedTasksCount }} <small class="fs-6 fw-normal text-muted">از {{ actionableTasksList.length }}</small>
                   </div>
                   <div class="text-muted mt-1 s360-num" style="font-size: 11px;">
                     مشاوره‌ها: {{ (report.consultations || []).length || report.student?.consultations_count || 0 }} جلسه
@@ -493,11 +493,11 @@
                     <span>تکالیف و تجویزهای دکتر (پایش خودکار انجام شدن)</span>
                   </h6>
                   <span class="badge bg-light text-dark border s360-num">
-                    {{ completedTasksCount }} از {{ prescribedTasksList.length }} انجام‌شده
+                    {{ completedTasksCount }} از {{ actionableTasksList.length }} انجام‌شده
                   </span>
                 </div>
 
-                <div v-if="prescribedTasksList.length === 0" class="text-center text-muted py-4 bg-light rounded-3 small">
+                <div v-if="actionableTasksList.length === 0" class="text-center text-muted py-4 bg-light rounded-3 small">
                   هنوز تکلیف یا تجویز مستقیمی برای این دانشجو ثبت نشده است. از فرم پایین می‌توانید نیوپاد، نیوتاک یا دوره مورد نظر را تجویز کنید.
                 </div>
 
