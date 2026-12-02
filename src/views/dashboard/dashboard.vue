@@ -57,7 +57,7 @@
           </div>
           <div class="d-flex align-items-center justify-content-between small pt-2 border-top">
             <span class="text-muted ed-num">
-              امروز: <strong>{{ formatNum(core.orders.today_orders) }}</strong> • این ماه: <strong>{{ formatNum(core.orders.month_orders) }}</strong>
+              امروز: <strong>{{ formatNum(displayTodayOrders) }}</strong> • این ماه: <strong>{{ formatNum(displayMonthOrders) }}</strong>
             </span>
             <span class="badge bg-success bg-opacity-10 text-success rounded-pill ed-num">
               {{ formatNum(displayTotalOrders) }} سفارش
@@ -599,7 +599,11 @@ const todayPersianLabel = computed(() =>
 );
 
 const displayTotalSales = computed(() => Number(core.orders.total_sales || fallbackSalesTotal.value || 0));
+const fallbackTodayOrders = ref(0);
+const fallbackMonthOrders = ref(0);
 const displayTotalOrders = computed(() => Number(core.orders.total_orders || fallbackOrdersTotal.value || 0));
+const displayTodayOrders = computed(() => Number(core.orders.today_orders || fallbackTodayOrders.value || 0));
+const displayMonthOrders = computed(() => Number(core.orders.month_orders || fallbackMonthOrders.value || 0));
 const displayProductsCount = computed(() => Number(core.products.total_products || productsTotalCount.value || 0));
 
 const todayBookings = computed(() =>
@@ -794,6 +798,9 @@ const loadDashboard = async () => {
     if (salesRes.status === "fulfilled" && salesRes.value?.data) {
       const sData = salesRes.value.data;
       salesChartRows.value = Array.isArray(sData.chart) ? sData.chart.slice(-14) : [];
+      const todayRow = (sData.chart || []).find((r) => r.date === todayIso.value);
+      if (todayRow) fallbackTodayOrders.value = Number(todayRow.orders_count || 0);
+      fallbackMonthOrders.value = (sData.chart || []).reduce((acc, r) => acc + Number(r.orders_count || 0), 0);
       salesTableRows = sData.table?.data || [];
       fallbackSalesTotal.value = (sData.chart || []).reduce((acc, r) => acc + Number(r.total_sales || 0), 0);
       if (sData.table?.total) fallbackOrdersTotal.value = Number(sData.table.total);
