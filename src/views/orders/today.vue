@@ -79,8 +79,8 @@
                             <td>{{ order.id }}</td>
                             <td>{{ order.user?.full_name ?? "-" }}</td>
                             <td>{{ order.address?.address_line ?? "-" }}</td>
-                            <td>{{ order.shipping_method?.name ?? "-" }}</td>
-                            <td>{{ order.total }} تومان</td>
+                            <td>{{ formatShippingMethod(order) }}</td>
+                            <td>{{ formatPrice(order.total) }}</td>
                             <td>
                                 <span class="badge" :class="statusBadge(order.status)">
                                     {{ statusText(order.status) }}
@@ -205,6 +205,23 @@ const paymentMethodText = (method) => {
         cod: "پرداخت در محل",
     };
     return map[method] ?? method;
+};
+
+const formatPrice = (val) => {
+    const num = Number(val || 0);
+    return new Intl.NumberFormat("fa-IR").format(num) + " تومان";
+};
+
+const formatShippingMethod = (order) => {
+    if (!order) return "-";
+    const title = order.shipping_method_title || order.shipping_method?.title || order.shipping_method?.name;
+    if (title) {
+        if (order.shipping_pricing_type === "cod") return title + " (پس‌کرایه)";
+        if (order.shipping_pricing_type === "free") return title + " (رایگان)";
+        return title;
+    }
+    if (order.shipping_address || order.postal_code) return "ارسال پستی";
+    return "دیجیتال / آنلاین";
 };
 
 onMounted(() => {

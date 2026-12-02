@@ -80,8 +80,8 @@
                                     <td>{{ order.id }}</td>
                                     <td>{{ order.user?.full_name ?? "-" }}</td>
                                     <td style="max-width: 240px; white-space: normal;">{{ order.shipping_address || order.address?.address_line || "-" }}</td>
-                                    <td>{{ order.shipping_method?.name ?? (order.shipping_address || order.postal_code ? "ارسال پستی" : "دیجیتال / آنلاین") }}</td>
-                                    <td>{{ order.total }} تومان</td>
+                                    <td>{{ formatShippingMethod(order) }}</td>
+                                    <td>{{ formatPrice(order.total) }}</td>
                                     <td>
                                         <span class="badge" :class="statusBadge(order.status)">
                                             {{ statusText(order.status) }}
@@ -128,12 +128,12 @@
                                 <div class="order-info-row">
                                     <i class="bi bi-truck"></i>
                                     <span class="info-label">روش ارسال:</span>
-                                    <span class="info-value">{{ order.shipping_method?.name ?? (order.shipping_address || order.postal_code ? "ارسال پستی" : "دیجیتال / آنلاین") }}</span>
+                                    <span class="info-value">{{ formatShippingMethod(order) }}</span>
                                 </div>
                                 <div class="order-info-row">
                                     <i class="bi bi-cash-stack"></i>
                                     <span class="info-label">مبلغ کل:</span>
-                                    <span class="info-value">{{ order.total }} تومان</span>
+                                    <span class="info-value">{{ formatPrice(order.total) }}</span>
                                 </div>
                                 <div class="order-info-row">
                                     <i class="bi bi-toggle-on"></i>
@@ -274,6 +274,23 @@ const paymentMethodText = (method) => {
         cod: "پرداخت در محل",
     };
     return map[method] ?? method;
+};
+
+const formatPrice = (val) => {
+    const num = Number(val || 0);
+    return new Intl.NumberFormat("fa-IR").format(num) + " تومان";
+};
+
+const formatShippingMethod = (order) => {
+    if (!order) return "-";
+    const title = order.shipping_method_title || order.shipping_method?.title || order.shipping_method?.name;
+    if (title) {
+        if (order.shipping_pricing_type === "cod") return title + " (پس‌کرایه)";
+        if (order.shipping_pricing_type === "free") return title + " (رایگان)";
+        return title;
+    }
+    if (order.shipping_address || order.postal_code) return "ارسال پستی";
+    return "دیجیتال / آنلاین";
 };
 
 onMounted(() => {
