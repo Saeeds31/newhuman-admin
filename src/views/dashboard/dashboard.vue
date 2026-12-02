@@ -244,7 +244,7 @@
                   </td>
                   <td class="text-end text-nowrap">
                     <button
-                      v-if="bk.status === 'pending'"
+                      v-if="(bk.status === 'pending' || bk.status === 'pending_payment')"
                       type="button"
                       class="btn btn-sm btn-success rounded-pill px-2.5 py-0.5 ed-pressable"
                       style="font-size: 11px;"
@@ -622,7 +622,7 @@ const newmeetStats = computed(() => {
     todayOnline: todayBookings.value.filter((b) => b.session_type === "online").length,
     totalBookings: valid.length,
     confirmedCount: valid.filter((b) => b.status === "confirmed" || b.status === "manual_booked").length,
-    pendingCount: valid.filter((b) => b.status === "pending").length,
+    pendingCount: valid.filter((b) => (b.status === "pending" || b.status === "pending_payment")).length,
     totalDeposits: valid.reduce((acc, b) => acc + Number(b.deposit_amount || 0), 0),
   };
 });
@@ -769,7 +769,7 @@ const loadDashboard = async () => {
         axios.get("/products", { params: { product_type_slug: "printed-book" } }),
         axios.get("/products"),
         axios.get("/learning/students"),
-        axios.get("/v1/admin/consultations/bookings"),
+        axios.get("/consultations/bookings"),
         fetchLocalEvents(),
       ]);
 
@@ -937,7 +937,7 @@ const loadDashboard = async () => {
 const quickConfirmBooking = async (bookingId) => {
   confirmingBookingId.value = bookingId;
   try {
-    await axios.patch(`/v1/admin/consultations/bookings/${bookingId}/status`, { status: "confirmed" }).catch(() => {});
+    await axios.patch(`/consultations/bookings/${bookingId}/status`, { status: "confirmed" }).catch(() => {});
     await fetch("/__local-consultations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
