@@ -192,7 +192,12 @@
             </div>
           </div>
 
-          <div v-if="displayedBookings.length === 0" class="text-center py-4 bg-light rounded-3 text-muted small">
+          <div v-if="loadingConsultations" class="text-center py-4 bg-light rounded-3 text-muted small">
+            <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+            <div>در حال دریافت برنامه جلسات مشاوره...</div>
+          </div>
+
+          <div v-else-if="displayedBookings.length === 0" class="text-center py-4 bg-light rounded-3 text-muted small">
             <i class="bi bi-calendar-check fs-4 d-block mb-1 text-secondary"></i>
             {{ newmeetTab === 'today' ? 'برای امروز جلسه مشاوره‌ای ثبت نشده است.' : 'در حال حاضر رزرو فعالی وجود ندارد.' }}
           </div>
@@ -531,6 +536,7 @@ const selectedReport = ref(null);
 
 const newmeetTab = ref("today");
 const confirmingBookingId = ref(null);
+const loadingConsultations = ref(true);
 const allBookings = ref([]);
 
 const core = reactive({
@@ -757,6 +763,7 @@ const parseNumericPrice = (val) => {
 
 const loadDashboard = async () => {
   loading.value = true;
+  loadingConsultations.value = true;
   try {
     await axios.get("/run/permissions").catch(() => {});
     await axios.get("/run/assign").catch(() => {});
@@ -792,12 +799,19 @@ const loadDashboard = async () => {
       if (sData.table?.total) fallbackOrdersTotal.value = Number(sData.table.total);
     }
 
-    // ۳. آخرین خریداران کتاب‌ها و دوره‌ها
+    // ۳. آخرین خریداران کتاب‌ها و دوره‌ها + محاسبه پشتیبان مجموع فروش
     let rawOrders = [];
     if (ordersRes.status === "fulfilled" && ordersRes.value?.data) {
       const oPayload = ordersRes.value.data.data || ordersRes.value.data;
       rawOrders = Array.isArray(oPayload?.data) ? oPayload.data : Array.isArray(oPayload) ? oPayload : [];
       if (oPayload?.total && !fallbackOrdersTotal.value) fallbackOrdersTotal.value = Number(oPayload.total);
+      if (!fallbackSalesTotal.value && rawOrders.length > 0) {
+        const paidSum = rawOrders
+          .filter((o) => ["paid", "completed"].includes(String(o.payment_status || o.status || "").toLowerCase()))
+          .reduce((acc, o) => acc + Number(o.total || o.payable_amount || 0), 0);
+        const allSum = rawOrders.reduce((acc, o) => acc + Number(o.total || o.payable_amount || 0), 0);
+        fallbackSalesTotal.value = paidSum > 0 ? paidSum : allSum;
+      }
     }
     const baseOrders = (rawOrders.length ? rawOrders : salesTableRows).slice(0, 6);
 
@@ -895,6 +909,7 @@ const loadDashboard = async () => {
       if (!mergedMap.has(key)) mergedMap.set(key, b);
     });
     allBookings.value = Array.from(mergedMap.values());
+    loadingConsultations.value = false;
     if (todayBookings.value.length === 0 && activeBookings.value.length > 0) {
       newmeetTab.value = "upcoming";
     }
@@ -931,6 +946,7 @@ const loadDashboard = async () => {
       .slice(0, 4);
   } finally {
     loading.value = false;
+    loadingConsultations.value = false;
   }
 };
 
@@ -993,7 +1009,7 @@ const formatShortDate = (iso) => {
 const bookingStatusLabel = (st) => {
   const map = {
     confirmed: "تأیید شده",
-    pending: "در انتظار تأیید",
+    pending: "در انتظار تأیید",`r`n    pending_payment: "در انتظار پرداخت",
     manual_booked: "رزرو دستی",
     blocked: "مسدود",
     cancelled: "لغو شده",
