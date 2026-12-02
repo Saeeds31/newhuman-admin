@@ -1009,7 +1009,8 @@ const formatShortDate = (iso) => {
 const bookingStatusLabel = (st) => {
   const map = {
     confirmed: "تأیید شده",
-    pending: "در انتظار تأیید",`r`n    pending_payment: "در انتظار پرداخت",
+    pending: "در انتظار تأیید",
+    pending_payment: "در انتظار پرداخت",
     manual_booked: "رزرو دستی",
     blocked: "مسدود",
     cancelled: "لغو شده",
