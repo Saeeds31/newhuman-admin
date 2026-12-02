@@ -497,7 +497,7 @@
                   </span>
                 </div>
 
-                <div v-if="actionableTasksList.length === 0" class="text-center text-muted py-4 bg-light rounded-3 small">
+                <div v-if="prescribedTasksList.length === 0" class="text-center text-muted py-4 bg-light rounded-3 small">
                   هنوز تکلیف یا تجویز مستقیمی برای این دانشجو ثبت نشده است. از فرم پایین می‌توانید نیوپاد، نیوتاک یا دوره مورد نظر را تجویز کنید.
                 </div>
 
@@ -514,7 +514,26 @@
                         :class="task.is_completed ? 'bi bi-check-circle-fill text-success' : 'bi bi-hourglass-split text-warning'"
                       ></i>
                       <div class="min-w-0">
-                        <div class="fw-bold small text-dark">{{ task.description }}</div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+  <span class="badge bg-dark text-white" style="font-size: 10px;">
+    {{ task.action_label || 'تجویز دکتر' }}
+  </span>
+  <span v-if="task.meta?.target_title" class="badge bg-white text-dark border" style="font-size: 10px;">
+    {{ task.meta.target_title }}
+  </span>
+  <span v-if="task.meta?.score !== null && task.meta?.score !== undefined" class="badge bg-warning text-dark" style="font-size: 10px;">
+    نمره: {{ task.meta.score }} / 100
+  </span>
+</div>
+<div class="fw-bold small text-dark">{{ task.description }}</div>
+<div
+  v-if="task.student_note || task.meta?.student_note"
+  class="mt-2 p-2 rounded-2 bg-white border border-success text-success small"
+>
+  <i class="bi bi-reply-fill me-1"></i>
+  <strong>پاسخ / ریاکشن دانشجو:</strong>
+  «{{ task.student_note || task.meta?.student_note }}»
+</div>
                         <div class="d-flex flex-wrap align-items-center gap-2 mt-1" style="font-size: 11px;">
                           <span class="text-muted s360-num">{{ formatPersianDateTime(task.created_at) }}</span>
                           <span v-if="task.progress_evidence" class="badge bg-white text-dark border s360-num">
@@ -780,8 +799,11 @@ const filteredMediaAudit = computed(() => {
 });
 
 const prescribedTasksList = computed(() => props.report?.prescribed_tasks || []);
+const actionableTasksList = computed(() =>
+  prescribedTasksList.value.filter((t) => t.is_actionable !== false)
+);
 const completedTasksCount = computed(
-  () => prescribedTasksList.value.filter((t) => t.is_completed).length
+  () => actionableTasksList.value.filter((t) => t.is_completed).length
 );
 
 const isRecordedCourse = (type) => {
