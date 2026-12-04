@@ -566,6 +566,7 @@
                       <option value="action_plan_assigned">تعیین برنامه اقدام رشد (Action Plan)</option>
                       <option value="attended_bootcamp">ثبت حضور در بوت‌کمپ حضوری</option>
                       <option value="attended_online_session">ثبت حضور در وبینار / جلسه آنلاین</option>
+                      <option value="missed_event">ثبت عدم حضور / غیبت در رویداد (سمینار یا وبینار)</option>
                       <option value="bootcamp_evaluation">ثبت نمره ارزیابی عملی منتور</option>
                     </select>
                   </div>
@@ -977,6 +978,7 @@ const timelineIconClass = (type) => {
   if (type.includes("consultation")) return "bi bi-calendar-check";
   if (type.includes("completed")) return "bi bi-check-lg";
   if (type.includes("prescribed")) return "bi bi-clipboard2-check";
+  if (type.includes("missed_event")) return "bi bi-person-x text-danger";
   if (type.includes("coach") || type.includes("action_plan") || type.includes("attended")) return "bi bi-person-check";
   return "bi bi-play-fill";
 };
