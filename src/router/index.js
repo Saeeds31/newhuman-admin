@@ -194,6 +194,21 @@ const routes = [
     component: () => import("@/views/books/edit.vue"),
   },
   {
+    path: "/webinars",
+    name: "webinars-list",
+    component: () => import("@/views/webinars/list.vue"),
+  },
+  {
+    path: "/webinars/create",
+    name: "webinars-create",
+    component: () => import("@/views/webinars/create.vue"),
+  },
+  {
+    path: "/webinars/:id/edit",
+    name: "webinars-edit",
+    component: () => import("@/views/webinars/edit.vue"),
+  },
+  {
     path: "/settings",
     name: "settings",
     component: () => import("@/views/settings/index.vue"),
